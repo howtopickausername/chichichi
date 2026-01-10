@@ -1,6 +1,6 @@
 import copy
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional
+from typing import List
 
 from core.gamedata import Ingredient, IngredientTag, KnifeTech, CookTech
 

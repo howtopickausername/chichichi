@@ -1,7 +1,9 @@
+from typing import Protocol
+
 import streamlit as st
-from typing import Protocol, Optional
-from core import gamedata
+
 from ui.components.common import ui_narrative, ui_dialogue, ui_item_box, ui_system_msg
+
 
 class IntroScriptContext(Protocol):
     """序章/新手引导的脚本上下文"""

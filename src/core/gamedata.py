@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import List, Dict
+
 from core import text_resource as T
+
 
 # --- 核心定义 ---
 

@@ -1,10 +1,9 @@
 import streamlit as st
 
 from core import gamedata, mechanics
-from core.enums import GamePage
+from core.flow import GameFlow
 from core.mechanics import BattleState
 from ui.components.common import ui_system_msg
-from core.flow import GameFlow
 
 
 # 辅助函数

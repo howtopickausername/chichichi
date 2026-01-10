@@ -1,7 +1,9 @@
-import streamlit as st
 from typing import Protocol
 
+import streamlit as st
+
 from ui.components.common import ui_narrative, ui_dialogue
+
 
 class CampScriptContext(Protocol):
     """

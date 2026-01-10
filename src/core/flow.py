@@ -1,6 +1,8 @@
 import streamlit as st
+
 from core.enums import GamePage
 from core.mechanics import BattleState
+
 
 # 模拟引用，避免循环依赖，实际运行时这些模块应该存在
 # 如果未来逻辑复杂，可以考虑放在独立的服务层，但目前静态方法足够简单
