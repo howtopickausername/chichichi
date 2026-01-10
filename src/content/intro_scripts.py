@@ -57,6 +57,8 @@ def script_intro_main(ctx: IntroScriptContext):
 
     # 3. 机制教学 Step 1 (饭盒)
     elif step == 3:
+        from core.text_resource import KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP, COOK_STIR_FRY, COOK_STEW
+        
         ui_item_box("获得：【石化岩鼠】", "green")
         ui_item_box("获得：【发霉的干粮】", "blue")
         
@@ -82,8 +84,9 @@ def script_intro_main(ctx: IntroScriptContext):
             st.write("“对于这种垃圾，用**粗切**把它撕碎，然后**慢炖**把烂肉煮化。”")
             
             # 锁定显示的工艺选项
-            st.radio("刀工", ["粗切（持久）", "细切（爆发）"], index=0, disabled=True, horizontal=True, key="intro_s3_knife")
-            st.radio("烹饪", ["爆炒（纯净）", "慢炖（潜力）"], index=0, disabled=True, horizontal=True, key="intro_s3_cook")
+            # 使用常量
+            st.radio("刀工", [KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP], index=0, disabled=True, horizontal=True, key="intro_s3_knife")
+            st.radio("烹饪", [COOK_STIR_FRY, COOK_STEW], index=0, disabled=True, horizontal=True, key="intro_s3_cook")
             
             st.write("“别搞什么花样，我们只需要它提供热量（生命值回复）。”")
         
@@ -92,6 +95,8 @@ def script_intro_main(ctx: IntroScriptContext):
 
     # 4. 机制教学 Step 2 (口袋)
     elif step == 4:
+        from core.text_resource import KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP, COOK_STIR_FRY, COOK_STEW, COOK_SALAD
+        
         ui_dialogue(
             "“很好。那个铁盒子会负责吊着你的命。”<br>"
             "“但现在，看着你手里那只耗子。那才是<b>主菜</b>。”<br>"
@@ -113,23 +118,23 @@ def script_intro_main(ctx: IntroScriptContext):
              st.markdown("**请配置你的这一餐：**")
              
              # 交互式教学：只有选对了才能继续
-             knife = st.radio("刀工", ["粗切（持久）", "细切（爆发）"], index=0, help="面对坚硬的石化外壳，细切能破坏其结构。")
+             knife = st.radio("刀工", [KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP], index=0, help="面对坚硬的石化外壳，细切能破坏其结构。")
              
-             if knife == "细切（爆发）":
+             if knife == KNIFE_FINE_CHOP:
                  ui_system_msg("✅ 正确：细切可以粉碎石化外壳，并在短时间内释放所有能量。", "success")
              else:
                  ui_system_msg("❌ 思考：粗切保留了太多石头渣子，你需要短平快的爆发。", "warning")
 
-             cook = st.radio("烹饪", ["爆炒（纯净）", "慢炖（潜力）", "凉拌（极致）"], index=1, help="高温可以去除毒性。")
+             cook = st.radio("烹饪", [COOK_STIR_FRY, COOK_STEW, COOK_SALAD], index=1, help="高温可以去除毒性。")
              
-             if cook == "爆炒（纯净）":
+             if cook == COOK_STIR_FRY:
                  ui_system_msg("✅ 正确：高温爆炒能清除大部分负面特性 (如毒性)。", "success")
-             elif cook == "慢炖（潜力）":
+             elif cook == COOK_STEW:
                  ui_system_msg("❌ 思考：火烧眉毛了！", "warning")
              else:
                  ui_system_msg("❌ 思考：凉拌？你想被毒死吗？", "warning")
 
-        if knife == "细切（爆发）" and cook == "爆炒（纯净）":
+        if knife == KNIFE_FINE_CHOP and cook == COOK_STIR_FRY:
             if st.button("🔥 完美！", type="primary", key="step4_btn"):
                 ctx.go_next()
         else:

@@ -37,16 +37,21 @@ def render_food_config(key_prefix, label, compact=False):
     idx_knife = 1 if key_prefix == "lunch" else 0
     k_knife = f"{key_prefix}_knife"
     k_cook = f"{key_prefix}_cook"
+
+    # 引用常量
+    from core.text_resource import KNIFE_OPTIONS_BATTLE, COOK_OPTIONS_BATTLE
     
     if compact:
         c1, c2 = st.columns(2)
         with c1:
-            knife = st.selectbox("刀工", ["细切（爆炸）", "粗切（持久）"], index=idx_knife, key=k_knife)
+            # 兼容性警告：Selectbox 选择第一个作为默认，所以这里要确保 index 有效
+            # 为简单起见，这里不再手动设置 index，或者你需要确保 options 顺序
+            knife = st.selectbox("刀工", KNIFE_OPTIONS_BATTLE, index=idx_knife, key=k_knife)
         with c2:
-            cook = st.selectbox("烹饪", ["爆炒（纯净）", "慢炖（潜力）"], key=k_cook)
+            cook = st.selectbox("烹饪", COOK_OPTIONS_BATTLE, key=k_cook)
     else:
-        knife = st.radio(f"刀工 ({key_prefix})", ["细切（爆炸）", "粗切（持久）"], index=idx_knife, key=k_knife)
-        cook = st.radio(f"烹饪 ({key_prefix})", ["白鼠 olmak（纯净）", "慢炖（潜力）", "凉拌（极致）"], key=k_cook)
+        knife = st.radio(f"刀工 ({key_prefix})", KNIFE_OPTIONS_BATTLE, index=idx_knife, key=k_knife)
+        cook = st.radio(f"烹饪 ({key_prefix})", COOK_OPTIONS_BATTLE, key=k_cook)
     
     # 4. 预览计算
     final_tags, duration = mechanics.process_ingredient(ingredient, knife, cook)

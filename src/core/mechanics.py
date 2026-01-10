@@ -17,12 +17,17 @@ def process_ingredient(ingredient: Ingredient, knife: str, cook: str):
     # 1. 确定持续时间 (刀工 - Time Domain)
     # 粗切 (Chunk) = 持久 (20s)
     # 细切 (Mince) = 爆发 (3s)
+    # 使用 keywords 而不是全匹配，从 text_resource 推断
+    from core.text_resource import KNIFE_ROUGH_CHOP, COOK_STIR_FRY, COOK_STEW, COOK_SALAD
+    
+    # 只要包含"粗切"二字即可 (兼容 KNIFE_ROUGH_CHOP = "粗切（持久）")
     duration = 20 if "粗切" in knife else 3
 
     # 辅助函数：决定是否保留 Tag
     def keep_tag(t: IngredientTag) -> bool:
         # 烹饪法过滤
-        if "爆炒" in cook:
+        # 使用模糊匹配与 text_resource 保持一致
+        if "爆炒" in cook: 
             # 规则：只保留正面显性。移除负面 或 隐性。
             if t.is_hidden: return False
             if t.tag.polarity < 0: return False

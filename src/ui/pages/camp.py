@@ -2,61 +2,53 @@ import streamlit as st
 
 from core.enums import CampState
 from ui.components.common import ui_narrative, ui_dialogue, ui_system_msg
+from content.camp_scripts import CAMP_SCRIPTS
 
 
 # --- Script/Dialogue Utils ---
 
+class StreamlitCampContext:
+    """Streamlit 环境下的剧情上下文实现"""
+    def __init__(self):
+        self._step = st.session_state.get('camp_script_step', 0)
+        
+    @property
+    def step(self) -> int:
+        return self._step
+        
+    def go_next(self):
+        st.session_state.camp_script_step = self._step + 1
+        st.rerun()
+        
+    def finish(self):
+        st.session_state.camp_event_id = None
+        st.session_state.camp_script_step = 0
+        st.rerun()
+
 def render_camp_script():
     """
     渲染营地剧情。
-    根据 st.session_state.camp_event_id 决定播放哪段剧情。
+    根据 st.session_state.camp_event_id 去 content.camp_scripts 查找对应的脚本函数。
     """
     event_id = st.session_state.get('camp_event_id')
     if not event_id:
         return
 
-    # 初始化剧情步数
+    # 初始化 (保持防御性，避免 step 丢失)
     if 'camp_script_step' not in st.session_state:
         st.session_state.camp_script_step = 0
         
-    step = st.session_state.camp_script_step
+    script_func = CAMP_SCRIPTS.get(event_id)
     
-    def finish_script():
-        st.session_state.camp_event_id = None
-        st.session_state.camp_script_step = 0
-        st.rerun()
-
-    def go_next():
-        st.session_state.camp_script_step += 1
-        st.rerun()
-
-    # --- 剧情内容定义 ---
-    
-    if event_id == "first_arrival":
-        st.header("🏕️ 抵达营地")
-        
-        if step == 0:
-            ui_narrative("你拖着疲惫的身体，终于在沼泽边缘找到了一处相对干燥的高地。")
-            ui_narrative("老黑（那口锅）自觉地从背包里滚了出来，架在一堆枯木上。")
-            
-            ui_dialogue("“呼……这一路颠得我都快吐了。不过这地方不错，火生得很旺。”", speaker="老黑")
-            
-            if st.button("坐下休息"):
-                go_next()
-                
-        elif step == 1:
-            ui_dialogue(
-                "“听着，接下来的路只会更难走。我们需要利用这里的安宁，把搜集到的食材通过<b>[烹饪]</b>变成力量。”<br>"
-                "“打开你的背包，让我看看你都捡了什么垃圾。”",
-                speaker="老黑"
-            )
-            
-            if st.button("打开背包", type="primary"):
-                finish_script() # 剧情结束，进入正常营地界面
-                
+    if script_func:
+        # 实例化上下文并执行脚本
+        ctx = StreamlitCampContext()
+        script_func(ctx)
     else:
-        # 未知剧情，直接跳过
-        finish_script()
+        # 未知剧情，重置并跳过
+        st.warning(f"Unknown camp event: {event_id}")
+        st.session_state.camp_event_id = None
+        st.rerun()
 
 
 def init_camp_state():
@@ -102,13 +94,16 @@ def render_cooking():
     st.subheader("🍳 烹饪")
     
     col1, col2 = st.columns(2)
+    # 引用常量
+    from core.text_resource import KNIFE_OPTIONS_CAMP, COOK_OPTIONS_CAMP
+    
     with col1:
         st.markdown("#### 1. 选择处理 (刀工)")
-        st.selectbox("选择刀工", ["切片", "剁碎", "去骨"], key="cooking_cut")
+        st.selectbox("选择刀工", KNIFE_OPTIONS_CAMP, key="cooking_cut")
         
     with col2:
         st.markdown("#### 2. 选择烹饪方式")
-        st.selectbox("选择火候", ["烤", "煮", "炸"], key="cooking_method")
+        st.selectbox("选择火候", COOK_OPTIONS_CAMP, key="cooking_method")
         
     st.divider()
     
