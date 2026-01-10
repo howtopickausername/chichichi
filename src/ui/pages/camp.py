@@ -103,7 +103,7 @@ def render_cooking():
         st.markdown("#### 1. 选择处理 (刀工)")
         st.selectbox(
             "选择刀工", 
-            gamedata.CAMP_KNIFE_TECHS_LIST, 
+            gamedata.ALL_KNIFE_TECHS_LIST, 
             key="cooking_cut",
             format_func=lambda t: t.name
         )
@@ -112,7 +112,7 @@ def render_cooking():
         st.markdown("#### 2. 选择烹饪方式")
         st.selectbox(
             "选择火候", 
-            gamedata.CAMP_COOK_TECHS_LIST, 
+            gamedata.ALL_COOK_TECHS_LIST, 
             key="cooking_method",
             format_func=lambda t: t.name
         )

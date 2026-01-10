@@ -34,15 +34,14 @@ def render_food_config(key_prefix, label, compact=False):
         st.markdown("---")
     
     # 3. 选择工艺 (移动端使用 columns 紧凑排列)
-    idx_knife = 1 if key_prefix == "lunch" else 0
+    # 不再强制设置 index，交给 streamlit 默认处理 (或者显式置0)
     k_knife = f"{key_prefix}_knife"
     k_cook = f"{key_prefix}_cook"
 
     # 使用 gamedata 中的对象列表
     knife_tech = st.radio(
         f"刀工 ({key_prefix})", 
-        gamedata.BATTLE_KNIFE_TECHS_LIST, 
-        index=idx_knife, 
+        gamedata.ALL_KNIFE_TECHS_LIST, 
         key=k_knife,
         format_func=lambda t: t.name,
         horizontal=compact,
@@ -51,7 +50,7 @@ def render_food_config(key_prefix, label, compact=False):
     
     cook_tech = st.radio(
         f"烹饪 ({key_prefix})", 
-        gamedata.BATTLE_COOK_TECHS_LIST, 
+        gamedata.ALL_COOK_TECHS_LIST, 
         key=k_cook,
         format_func=lambda t: t.name,
         horizontal=compact,
