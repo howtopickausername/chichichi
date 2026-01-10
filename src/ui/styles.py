@@ -113,7 +113,8 @@ def load_global_styles(bg_key: str = None):
             margin-bottom: 15px; 
             padding: 8px 12px; 
             border-left: 3px solid #ffbc42; 
-            background-color: rgba(255, 188, 66, 0.1); 
+            background-color: rgba(0, 0, 0, 0.6); /* 改为深色半透明背景，衬托白字 */
+            border-radius: 0 4px 4px 0;
             line-height: 1.5; 
         }
 
