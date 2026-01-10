@@ -1,62 +1,53 @@
 import copy
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Dict, Optional
 
-from core.gamedata import Ingredient, IngredientTag
+from core.gamedata import Ingredient, IngredientTag, KnifeTech, CookTech
 
 
 # --- 1. 烹饪逻辑 (Process) ---
 
-def process_ingredient(ingredient: Ingredient, knife: str, cook: str):
+def process_ingredient(ingredient: Ingredient, knife_tech: KnifeTech, cook_tech: CookTech):
     """
     根据刀工和烹饪法，处理食材中的 Tag 列表。
-    返回: (List[IngredientTag], int_duration)
+    :param knife_tech: 刀工技术对象 (struct)
+    :param cook_tech: 烹饪技术对象 (struct)
+    :return: (List[IngredientTag], int_duration)
     """
     processed_tags = []
     
-    # 1. 确定持续时间 (刀工 - Time Domain)
-    # 粗切 (Chunk) = 持久 (20s)
-    # 细切 (Mince) = 爆发 (3s)
-    # 使用 keywords 而不是全匹配，从 text_resource 推断
-    from core.text_resource import KNIFE_ROUGH_CHOP, COOK_STIR_FRY, COOK_STEW, COOK_SALAD
-    
-    # 只要包含"粗切"二字即可 (兼容 KNIFE_ROUGH_CHOP = "粗切（持久）")
-    duration = 20 if "粗切" in knife else 3
+    # 2. 获取属性 (Properties)
+    duration = knife_tech.duration
 
-    # 辅助函数：决定是否保留 Tag
+    # 3. 辅助函数：根据策略过滤 Tag
     def keep_tag(t: IngredientTag) -> bool:
-        # 烹饪法过滤
-        # 使用模糊匹配与 text_resource 保持一致
-        if "爆炒" in cook: 
-            # 规则：只保留正面显性。移除负面 或 隐性。
+        mode = cook_tech.strategy
+        
+        if mode == "PURE":
+            # 爆炒：只保留正面显性。移除负面 或 隐性。
             if t.is_hidden: return False
             if t.tag.polarity < 0: return False
             return True
             
-        elif "慢炖" in cook:
-            # 规则：全部激活
+        elif mode == "ALL":
+            # 慢炖：全部激活
             return True
             
-        elif "凉拌" in cook:
-            # 规则：只保留显性
+        elif mode == "VISIBLE":
+            # 凉拌：只保留显性
             if t.is_hidden: return False
             return True
             
-        return True # 默认
+        return True # DEFAULT
 
-    # 遍历Tags进行处理
+    # 4. 遍历并处理
     for t in ingredient.tags:
         new_tag = copy.deepcopy(t)
         
-        # 1. 烹饪法筛选
         if not keep_tag(new_tag):
             continue
             
-        # 2. 状态变更
         new_tag.is_active = True
-        
-        # 3. 刀工(时域)已在 duration 体现，此处仅处理 Tag 列表
-        
         processed_tags.append(new_tag)
         
     return processed_tags, duration

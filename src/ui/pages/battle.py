@@ -38,23 +38,32 @@ def render_food_config(key_prefix, label, compact=False):
     k_knife = f"{key_prefix}_knife"
     k_cook = f"{key_prefix}_cook"
 
-    # 引用常量
-    from core.text_resource import KNIFE_OPTIONS_BATTLE, COOK_OPTIONS_BATTLE
+    # 使用 gamedata 中的对象列表
+    knife_tech = st.radio(
+        f"刀工 ({key_prefix})", 
+        gamedata.BATTLE_KNIFE_TECHS_LIST, 
+        index=idx_knife, 
+        key=k_knife,
+        format_func=lambda t: t.name,
+        horizontal=compact,
+        label_visibility="collapsed" if compact else "visible"
+    )
     
-    if compact:
-        c1, c2 = st.columns(2)
-        with c1:
-            # 兼容性警告：Selectbox 选择第一个作为默认，所以这里要确保 index 有效
-            # 为简单起见，这里不再手动设置 index，或者你需要确保 options 顺序
-            knife = st.selectbox("刀工", KNIFE_OPTIONS_BATTLE, index=idx_knife, key=k_knife)
-        with c2:
-            cook = st.selectbox("烹饪", COOK_OPTIONS_BATTLE, key=k_cook)
-    else:
-        knife = st.radio(f"刀工 ({key_prefix})", KNIFE_OPTIONS_BATTLE, index=idx_knife, key=k_knife)
-        cook = st.radio(f"烹饪 ({key_prefix})", COOK_OPTIONS_BATTLE, key=k_cook)
+    cook_tech = st.radio(
+        f"烹饪 ({key_prefix})", 
+        gamedata.BATTLE_COOK_TECHS_LIST, 
+        key=k_cook,
+        format_func=lambda t: t.name,
+        horizontal=compact,
+        label_visibility="collapsed" if compact else "visible"
+    )
     
     # 4. 预览计算
-    final_tags, duration = mechanics.process_ingredient(ingredient, knife, cook)
+    # knife_tech 和 cook_tech 已经是对象了，直接传
+    if knife_tech and cook_tech:
+        final_tags, duration = mechanics.process_ingredient(ingredient, knife_tech, cook_tech)
+    else:
+        final_tags, duration = [], 0
     
     # 5. 展示结果
     if not compact:

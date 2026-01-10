@@ -1,7 +1,20 @@
 from dataclasses import dataclass
-from typing import List
+from typing import List, Dict
+from core import text_resource as T
 
 # --- 核心定义 ---
+
+@dataclass
+class KnifeTech:
+    """刀工技术定义"""
+    name: str       # UI 显示文本 (来自 text_resource)
+    duration: int   # 持续时间 (秒)
+
+@dataclass
+class CookTech:
+    """烹饪技术定义"""
+    name: str       # UI 显示文本 (来自 text_resource)
+    strategy: str   # 逻辑策略: "PURE"(纯净), "ALL"(全部), "VISIBLE"(显性), "DEFAULT"
 
 @dataclass
 class Tag:
@@ -98,3 +111,55 @@ ALL_INGREDIENTS = {
     "美杜莎蛇肉": get_medusa_meat,
     "史莱姆果冻": get_slime_jelly
 }
+
+# 3. 技术定义 (Techs)
+# 注册表：建立 UI 文本到逻辑对象的映射
+# 这样逻辑代码就不再依赖具体的字符串内容，而是依赖对象的属性
+
+KNOWN_KNIFE_TECHS: Dict[str, KnifeTech] = {
+    # 战斗用
+    T.KNIFE_FINE_CHOP:  KnifeTech(T.KNIFE_FINE_CHOP, duration=3),
+    T.KNIFE_ROUGH_CHOP: KnifeTech(T.KNIFE_ROUGH_CHOP, duration=20),
+    # 营地用
+    T.KNIFE_SLICE:      KnifeTech(T.KNIFE_SLICE, duration=10),
+    T.KNIFE_MINCE:      KnifeTech(T.KNIFE_MINCE, duration=5),
+    T.KNIFE_DEBONE:     KnifeTech(T.KNIFE_DEBONE, duration=8),
+}
+
+KNOWN_COOK_TECHS: Dict[str, CookTech] = {
+    # 战斗用
+    T.COOK_STIR_FRY:    CookTech(T.COOK_STIR_FRY, strategy="PURE"),
+    T.COOK_STEW:        CookTech(T.COOK_STEW, strategy="ALL"),
+    T.COOK_SALAD:       CookTech(T.COOK_SALAD, strategy="VISIBLE"),
+    # 营地用
+    T.COOK_ROAST:       CookTech(T.COOK_ROAST, strategy="DEFAULT"),
+    T.COOK_BOIL:        CookTech(T.COOK_BOIL, strategy="DEFAULT"),
+    T.COOK_FRY:         CookTech(T.COOK_FRY, strategy="DEFAULT"),
+}
+
+# 4. 预定义技术列表 (供 UI format_func 使用)
+# 这样 UI 可以直接 import 这些列表，而不用自己去 .get()
+# 顺序与 text_resource 中的 OPTIONS 列表逻辑保持一致，但这里是对象
+
+BATTLE_KNIFE_TECHS_LIST = [
+    KNOWN_KNIFE_TECHS[T.KNIFE_FINE_CHOP],
+    KNOWN_KNIFE_TECHS[T.KNIFE_ROUGH_CHOP]
+]
+
+BATTLE_COOK_TECHS_LIST = [
+    KNOWN_COOK_TECHS[T.COOK_STIR_FRY],
+    KNOWN_COOK_TECHS[T.COOK_STEW],
+    KNOWN_COOK_TECHS[T.COOK_SALAD]
+]
+
+CAMP_KNIFE_TECHS_LIST = [
+    KNOWN_KNIFE_TECHS[T.KNIFE_SLICE],
+    KNOWN_KNIFE_TECHS[T.KNIFE_MINCE],
+    KNOWN_KNIFE_TECHS[T.KNIFE_DEBONE]
+]
+
+CAMP_COOK_TECHS_LIST = [
+    KNOWN_COOK_TECHS[T.COOK_ROAST],
+    KNOWN_COOK_TECHS[T.COOK_BOIL],
+    KNOWN_COOK_TECHS[T.COOK_FRY]
+]

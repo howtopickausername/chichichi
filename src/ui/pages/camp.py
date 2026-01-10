@@ -94,16 +94,28 @@ def render_cooking():
     st.subheader("🍳 烹饪")
     
     col1, col2 = st.columns(2)
-    # 引用常量
-    from core.text_resource import KNIFE_OPTIONS_CAMP, COOK_OPTIONS_CAMP
+    # 引用 gamedata (目前 camp 逻辑简单，暂不使用对象，只使用 format_func 展示)
+    # 实际上由于 mechanics 逻辑还未接入 camp, 这里只是做UI展示
+    
+    from core import gamedata
     
     with col1:
         st.markdown("#### 1. 选择处理 (刀工)")
-        st.selectbox("选择刀工", KNIFE_OPTIONS_CAMP, key="cooking_cut")
+        st.selectbox(
+            "选择刀工", 
+            gamedata.CAMP_KNIFE_TECHS_LIST, 
+            key="cooking_cut",
+            format_func=lambda t: t.name
+        )
         
     with col2:
         st.markdown("#### 2. 选择烹饪方式")
-        st.selectbox("选择火候", COOK_OPTIONS_CAMP, key="cooking_method")
+        st.selectbox(
+            "选择火候", 
+            gamedata.CAMP_COOK_TECHS_LIST, 
+            key="cooking_method",
+            format_func=lambda t: t.name
+        )
         
     st.divider()
     
