@@ -98,6 +98,27 @@ def set_background(asset_key: str):
                   1px  1px 0 #000,
                   2px 2px 4px rgba(0,0,0,0.8);
         }}
+
+        /* 3. 特殊组件豁免 (恢复深色文字 + 去除描边) */
+        
+        /* A. Streamlit 原生 Alert (.stAlert, 包括 st.success, st.info 等) */
+        section[data-testid="stMain"] .stAlert p, 
+        section[data-testid="stMain"] .stAlert div[data-testid="stMarkdownContainer"] p,
+        section[data-testid="stMain"] .stAlert div[data-testid="stMarkdownContainer"] {{
+            color: #31333F !important; /* 恢复为深灰 */
+            text-shadow: none !important;
+        }}
+
+        /* B. 自定义 Item Box (intro.py 中的获得物品提示) */
+        /* 分别针对 item-green 和 item-blue 恢复原本设计的深色 */
+        section[data-testid="stMain"] .item-green {{
+            color: #0f5132 !important; /* 深绿 */
+            text-shadow: none !important;
+        }}
+        section[data-testid="stMain"] .item-blue {{
+            color: #055160 !important; /* 深蓝 */
+            text-shadow: none !important;
+        }}
         </style>
         """,
         unsafe_allow_html=True
