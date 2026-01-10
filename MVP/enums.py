@@ -4,3 +4,4 @@ class GamePage(Enum):
     START = "START"
     INTRO = "INTRO"
     BATTLE = "BATTLE"
+    PLOTLY_TEST = "PLOTLY_TEST"
