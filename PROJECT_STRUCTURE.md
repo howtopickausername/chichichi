@@ -16,7 +16,6 @@ f:\idea
 │   ├── mechanics.py            # [核心] 游戏机制逻辑 (战斗循环、伤害计算、烹饪算法)
 │   ├── gamedata.py             # [数据] 静态游戏数据 (食材定义、Tag 定义)
 │   ├── intro_scene.py          # [剧情] Python 硬编码的序章演出脚本 (替代基于 Markdown 的解析)
-│   └── script_engine.py        # [废弃] 旧的 Markdown 剧本解析器 (目前保留但未被主要逻辑调用)
 │
 ├── design/                     # 游戏设计文档 (GDD)
 │   ├── world_setting.md        # 世界观设定 (大沉默、灰烬、老黑)
@@ -53,18 +52,8 @@ f:\idea
 - 定义了 `IngreTag` (食材标签) 和 `Ingredient` (食材实体)。
 - 包含所有基础食材的数据字典。
 
-## 4. 历史问题追踪 (Issue Tracker)
 
-### ✅ [已解决] 序章/转场白屏 (White Screen)
-- **原因**: 
-  1. `script_engine` 的 Markdown 解析过程隐式失败，导致渲染空内容。
-  2. `Enum` 定义在 `app.py` 内部，导致 Streamlit 热重载时 `session_state` 中的枚举对象与新类定义不匹配 (Type Mismatch)，从而掉出路由分支。
-- **解决方案**:
-  1. 将序章重写为纯 Python `intro_scene.py`。
-  2. 提取枚举定义到独立文件 `MVP/enums.py`。
-  3. 重写 `app.py`，加入启动时的状态自愈逻辑。
-
-## 5. 开发指引 (For AI Agents)
+## 4. 开发指引 (For AI Agents)
 - **修改逻辑**: 尽量保持 `mechanics.py` 的纯洁性，不要混入 Streamlit 代码。
 - **UI 修改**: 所有 UI 渲染逻辑应保留在 `app.py` 或特定的渲染模块 (`intro_scene.py`) 中。
 - **调试**: 如果遇到白屏，优先检查 `st.session_state` 的初始化状态，以及 `app.py` 中的主 `if/elif` 路由是否覆盖了所有情况。

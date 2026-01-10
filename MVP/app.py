@@ -77,7 +77,11 @@ def render_start():
 def render_intro():
     set_background("intro_bg")
     # Intro 结束后前往 CAMP
-    intro_scene.render_intro(on_finish_callback=lambda: switch_page(GamePage.CAMP))
+    def on_intro_finish():
+        st.session_state.camp_event_id = "first_arrival" # 设置初始营地剧情
+        switch_page(GamePage.CAMP)
+        
+    intro_scene.render_intro(on_finish_callback=on_intro_finish)
 
 def render_camp():
     set_background("camp_main")
@@ -103,6 +107,7 @@ def main():
                 st.session_state.battle_state = BattleState()
                 switch_page(GamePage.BATTLE)
             if st.button("🏕️ Jump to Camp"):
+                st.session_state.camp_event_id = "first_arrival" # 开启剧情
                 switch_page(GamePage.CAMP)
             if st.button("Plotly 测试"):
                 switch_page(GamePage.PLOTLY_HUD_TEST)
