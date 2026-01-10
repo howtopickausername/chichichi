@@ -1,53 +1,51 @@
 import streamlit as st
-import time
-from enums import GamePage
-import intro_scene
-import battle_page
-import camp_page
-from ui_config import UI_ASSETS
 
-# --- IMPORT GAME MODULES ---
-import mechanics
-import gamedata
-from mechanics import BattleState
-import hud_plotly
+from core.enums import GamePage
+from core.mechanics import BattleState
+from ui.components import hud
+from ui.config import UI_ASSETS
+from ui.pages import intro, camp, battle
 
 # 0. 基础配置
 st.set_page_config(page_title="ChiChiChi Rebuild", layout="wide")
+
 
 # 1. 安全初始化
 def init_session():
     if 'page' not in st.session_state:
         st.session_state.page = GamePage.START
-    
+
     # 纠正旧状态
     if not isinstance(st.session_state.page, GamePage):
         try:
-             name = st.session_state.page.name if hasattr(st.session_state.page, 'name') else str(st.session_state.page)
-             st.session_state.page = GamePage[name]
+            name = st.session_state.page.name if hasattr(st.session_state.page, 'name') else str(st.session_state.page)
+            st.session_state.page = GamePage[name]
         except:
-             st.session_state.page = GamePage.START
+            st.session_state.page = GamePage.START
 
     # 战斗相关状态
     if 'battle_state' not in st.session_state:
         st.session_state.battle_state = BattleState()
-        
+
     if 'history' not in st.session_state:
         st.session_state.history = []
 
+
 init_session()
+
 
 # 3. 辅助函数
 def switch_page(new_page: GamePage):
     st.session_state.page = new_page
     st.rerun()
 
+
 def set_background(asset_key: str):
     """设置全屏背景图"""
     url = UI_ASSETS["backgrounds"].get(asset_key)
     if not url:
         return
-        
+
     st.markdown(
         f"""
         <style>
@@ -62,6 +60,7 @@ def set_background(asset_key: str):
         unsafe_allow_html=True
     )
 
+
 # 4. 渲染函数
 def render_start():
     set_background("start_screen")
@@ -69,32 +68,37 @@ def render_start():
     st.caption("在万物静止的灰烬中，重燃生命的灶火。")
     st.markdown("---")
     if st.button("🔥 开火烧锅", type="primary"):
-        st.session_state.battle_state = BattleState() # 重置战斗数据
+        st.session_state.battle_state = BattleState()  # 重置战斗数据
         st.session_state.history = []
         st.session_state.intro_step = 0
         switch_page(GamePage.INTRO)
 
+
 def render_intro():
     set_background("intro_bg")
+
     # Intro 结束后前往 CAMP
     def on_intro_finish():
-        st.session_state.camp_event_id = "first_arrival" # 设置初始营地剧情
+        st.session_state.camp_event_id = "first_arrival"  # 设置初始营地剧情
         switch_page(GamePage.CAMP)
-        
-    intro_scene.render_intro(on_finish_callback=on_intro_finish)
+
+    intro.render_intro(on_finish_callback=on_intro_finish)
+
 
 def render_camp():
     set_background("camp_main")
     # 定义回调：从营地出发去战斗
     st.session_state.switch_page_callback = lambda: switch_page(GamePage.BATTLE)
-    camp_page.render_camp()
+    camp.render_camp()
+
 
 def render_plotly_hud_test():
     with st.sidebar:
         if st.button("⬅️ Back"):
             switch_page(GamePage.START)
     st.title("📊 Plotly 实现HUD 实验性功能 (开发中)")
-    hud_plotly.render()
+    hud.render()
+
 
 # 5. 主分发器
 def main():
@@ -103,11 +107,11 @@ def main():
         if st.checkbox("DevMode", value=True):
             st.warning("开发者菜单")
             if st.button("🚀 Jump to Battle"):
-                st.session_state.intro_step = 0 # reset intro
+                st.session_state.intro_step = 0  # reset intro
                 st.session_state.battle_state = BattleState()
                 switch_page(GamePage.BATTLE)
             if st.button("🏕️ Jump to Camp"):
-                st.session_state.camp_event_id = "first_arrival" # 开启剧情
+                st.session_state.camp_event_id = "first_arrival"  # 开启剧情
                 switch_page(GamePage.CAMP)
             if st.button("Plotly 测试"):
                 switch_page(GamePage.PLOTLY_HUD_TEST)
@@ -121,7 +125,7 @@ def main():
         render_camp()
     elif st.session_state.page == GamePage.BATTLE:
         set_background("battle_swamp")
-        battle_page.render_battle()
+        battle.render_battle()
     elif st.session_state.page == GamePage.PLOTLY_HUD_TEST:
         render_plotly_hud_test()
     else:
@@ -129,6 +133,7 @@ def main():
         if st.button("Reset System"):
             st.session_state.page = GamePage.START
             st.rerun()
+
 
 if __name__ == "__main__":
     main()

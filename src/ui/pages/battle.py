@@ -1,8 +1,9 @@
 import streamlit as st
-import mechanics
-import gamedata
-from mechanics import BattleState
-from enums import GamePage
+
+from core import gamedata, mechanics
+from core.enums import GamePage
+from core.mechanics import BattleState
+
 
 # 辅助函数
 def switch_page(new_page: GamePage):

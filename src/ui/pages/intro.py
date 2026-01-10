@@ -1,7 +1,7 @@
 import streamlit as st
-import time
+
+
 # 我们需要引用 gamedata 来获取食材信息，但尽量不引用 mechanics 避免复杂
-import gamedata 
 
 def render_intro(on_finish_callback):
     """

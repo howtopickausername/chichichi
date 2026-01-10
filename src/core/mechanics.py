@@ -1,7 +1,9 @@
 import copy
 from dataclasses import dataclass, field
-from typing import List, Dict
-from gamedata import Ingredient, IngredientTag
+from typing import List
+
+from core.gamedata import Ingredient, IngredientTag
+
 
 # --- 1. 烹饪逻辑 (Process) ---
 

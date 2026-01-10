@@ -1,7 +1,9 @@
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-import streamlit as st
 import random
+
+import plotly.graph_objects as go
+import streamlit as st
+from plotly.subplots import make_subplots
+
 
 def create_character_hud_fig(character_data):
     """
