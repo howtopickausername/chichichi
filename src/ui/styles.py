@@ -119,20 +119,76 @@ def load_global_styles(bg_key: str = None):
         }
 
         /* 物品框 (Item Box) */
-        .item-box { display: inline-block; padding: 4px 8px; margin-right: 8px; margin-bottom: 8px; border-radius: 4px; font-size: 0.9rem; }
+        /* 改为深色半透明风格，提升质感 */
+        .item-box { 
+            display: inline-block; 
+            padding: 6px 12px; 
+            margin-right: 10px; 
+            margin-bottom: 10px; 
+            border-radius: 4px; 
+            font-size: 0.95rem; 
+            font-weight: 500;
+        }
         
-        /* 针对不同稀有度/类型的颜色定义，并且要覆盖全局的白色文字强制规则 */
         section[data-testid="stMain"] .item-green { 
-            background-color: #d1e7dd; 
-            color: #0f5132 !important; 
-            border: 1px solid #badbcc; 
+            background-color: rgba(25, 135, 84, 0.25); /* 深绿半透明 */
+            color: #75b798 !important; /* 亮淡绿字 */
+            border: 1px solid #198754; 
             text-shadow: none !important;
         }
         section[data-testid="stMain"] .item-blue { 
-            background-color: #cff4fc; 
-            color: #055160 !important; 
-            border: 1px solid #b6effb; 
+            background-color: rgba(13, 202, 240, 0.25); /* 深蓝半透明 */
+            color: #6edff6 !important; /* 亮青蓝字 */
+            border: 1px solid #0dcaf0; 
             text-shadow: none !important;
+        }
+
+        /* === 新增：系统提示消息 (替代 st.info/st.success 等) === */
+        /* 采用与 dialogue 类似的半透明黑底风格，但左边框颜色区分 */
+        .system-msg {
+            margin-bottom: 15px;
+            padding: 10px 12px;
+            border-radius: 0 4px 4px 0;
+            border-left: 4px solid; 
+            font-size: 1rem;
+            line-height: 1.5;
+        }
+        
+        /* 1. 信息/发现 (Info) - 青色系 */
+        .msg-info { 
+            background-color: rgba(0, 0, 0, 0.6); 
+            border-left-color: #17a2b8;
+            color: #e0f7fa !important;
+        } 
+        
+        /* 2. 成功 (Success) - 绿色系 */
+        .msg-success { 
+            background-color: rgba(25, 135, 84, 0.2); 
+            border-left-color: #28a745; 
+            color: #d1e7dd !important; 
+        } 
+
+        /* 3. 警告/状态 (Warning) - 黄色系 */
+        .msg-warning { 
+            background-color: rgba(255, 193, 7, 0.15); 
+            border-left-color: #ffc107; 
+            color: #fff3cd !important; 
+        } 
+
+        /* 4. 错误/危险 (Error) - 红色系 */
+        .msg-error { 
+            background-color: rgba(220, 53, 69, 0.2); 
+            border-left-color: #dc3545; 
+            color: #f8d7da !important; 
+        }
+
+        /* 5. 概念/说明 (Concept) - 灰色/紫色系 */
+        .msg-concept { 
+            background-color: rgba(108, 117, 125, 0.2); 
+            border-left-color: #a0a0a0; 
+            color: #e2e3e5 !important;
+            font-size: 0.9rem; /* 概念说明字体稍小 */
+            font-style: italic;
         }
     """
 

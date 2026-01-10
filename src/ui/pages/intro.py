@@ -1,5 +1,5 @@
 import streamlit as st
-from ui.components.common import ui_narrative, ui_speaker, ui_dialogue, ui_item_box
+from ui.components.common import ui_narrative, ui_speaker, ui_dialogue, ui_item_box, ui_system_msg
 
 # 我们需要引用 gamedata 来获取食材信息，但尽量不引用 mechanics 避免复杂
 
@@ -50,7 +50,7 @@ def render_intro(on_finish_callback):
         
         ui_dialogue("“抬头，看见前面那玩意儿了吗？对，那块‘石头’。<br>那是只耗子。虽然硬得能砸核桃，但相信我……<br><b>那是肉。</b>”", speaker="老黑")
         
-        st.info("👀 发现物品：【石化岩鼠】")
+        ui_system_msg("👀 发现物品：【石化岩鼠】", "info")
         
         if st.button("🖐️ 拾取 【石化岩鼠】", type="primary", key="step2_btn"):
             go_next()
@@ -72,12 +72,12 @@ def render_intro(on_finish_callback):
         
         st.markdown("---")
         st.subheader("🎒 饭盒")
-        st.caption("💡 **概念**: 饭盒里的食物会在 **每回合开始** 自动食用。适合放置增加防御、持续回血的「基底」食物。")
+        ui_system_msg("💡 **概念**: 饭盒里的食物会在 **每回合开始** 自动食用。适合放置增加防御、持续回血的「基底」食物。", "concept")
         
         col1, col2 = st.columns([1, 2])
         with col1:
             st.selectbox("饭盒食材", ["发霉的干粮"], disabled=True)
-            st.warning("⚠️ 状态: [腐败]")
+            ui_system_msg("⚠️ 状态: [腐败]", "warning")
         with col2:
             st.markdown("👈 **老黑的建议**")
             st.write("“对于这种垃圾，用**粗切**把它撕碎，然后**慢炖**把烂肉煮化。”")
@@ -102,13 +102,13 @@ def render_intro(on_finish_callback):
 
         st.markdown("---")
         st.subheader("⚡ 战术口袋")
-        st.info("💡 **概念**: 战术口袋是你的 **主动技能槽**。你需要手动点击 [战术口袋] 才能生效。适合放置解毒、爆发输出或瞬间抬血的「功能性」食物。")
+        ui_system_msg("💡 **概念**: 战术口袋是你的 **主动技能槽**。你需要手动点击 [战术口袋] 才能生效。适合放置解毒、爆发输出或瞬间抬血的「功能性」食物。", "concept")
 
         # 模拟配置区
         c1, c2 = st.columns(2)
         with c1:
              st.selectbox("口袋食材", ["石化岩鼠"], disabled=True)
-             st.error("⚠️ 状态: [石化] [剧毒]")
+             ui_system_msg("⚠️ 状态: [石化] [剧毒]", "error")
         
         with c2:
              st.markdown("**请配置你的这一餐：**")
@@ -117,18 +117,18 @@ def render_intro(on_finish_callback):
              knife = st.radio("刀工", ["粗切（持久）", "细切（爆发）"], index=0, help="面对坚硬的石化外壳，细切能破坏其结构。")
              
              if knife == "细切（爆发）":
-                 st.success("✅ 正确：细切可以粉碎石化外壳，并在短时间内释放所有能量。")
+                 ui_system_msg("✅ 正确：细切可以粉碎石化外壳，并在短时间内释放所有能量。", "success")
              else:
-                 st.warning("❌ 思考：粗切保留了太多石头渣子，你需要短平快的爆发。")
+                 ui_system_msg("❌ 思考：粗切保留了太多石头渣子，你需要短平快的爆发。", "warning")
 
              cook = st.radio("烹饪", ["爆炒（纯净）", "慢炖（潜力）", "凉拌（极致）"], index=1, help="高温可以去除毒性。")
              
              if cook == "爆炒（纯净）":
-                 st.success("✅ 正确：高温爆炒能清除大部分负面特性 (如毒性)。")
+                 ui_system_msg("✅ 正确：高温爆炒能清除大部分负面特性 (如毒性)。", "success")
              elif cook == "慢炖（潜力）":
-                 st.warning("❌ 思考：火烧眉毛了！")
+                 ui_system_msg("❌ 思考：火烧眉毛了！", "warning")
              else:
-                 st.warning("❌ 思考：凉拌？你想被毒死吗？")
+                 ui_system_msg("❌ 思考：凉拌？你想被毒死吗？", "warning")
 
         if knife == "细切（爆发）" and cook == "爆炒（纯净）":
             if st.button("🔥 完美！", type="primary", key="step4_btn"):
@@ -160,7 +160,7 @@ def render_intro(on_finish_callback):
     # 5. 结算与进食 (原 step 7)
     elif step == 6:
         st.balloons()
-        st.success("✅ 操作成功！")
+        ui_system_msg("✅ 操作成功！", "success")
         st.markdown("""
         1.  **[细切]** 带来了瞬间爆发，而不是缓慢的回血。
         2.  **[爆炒]** 清除了 [石化] 和 [毒性]，将其转化为了纯粹的能量。

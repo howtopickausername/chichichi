@@ -25,3 +25,11 @@ def ui_item_box(item_text: str, item_type: str = "green"):
     :param item_type: 颜色类型 ("green" or "blue")
     """
     st.markdown(f"<div class='item-box item-{item_type}'>{item_text}</div>", unsafe_allow_html=True)
+
+def ui_system_msg(text: str, msg_type: str = "info"):
+    """
+    渲染系统提示消息 (替代 st.info/st.warning 等)
+    :param text: 消息内容
+    :param msg_type: 类型 "info", "success", "warning", "error", "concept"
+    """
+    st.markdown(f"<div class='system-msg msg-{msg_type}'>{text}</div>", unsafe_allow_html=True)
