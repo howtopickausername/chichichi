@@ -21,8 +21,6 @@ def render_camp_script():
         
     step = st.session_state.camp_script_step
     
-    # 样式已全局接管，这里不再通过 st.markdown 注入 style
-
     def finish_script():
         st.session_state.camp_event_id = None
         st.session_state.camp_script_step = 0
