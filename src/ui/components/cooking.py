@@ -1,6 +1,8 @@
 import streamlit as st
+
 from core import gamedata, mechanics
 from ui.components.common import ui_system_msg
+
 
 def render_food_config(key_prefix, label, compact=False):
     """

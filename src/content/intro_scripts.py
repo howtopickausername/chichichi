@@ -85,8 +85,7 @@ def script_intro_main(ctx: IntroScriptContext):
         with c2:
              # 使用通用组件！
              from ui.components.cooking import render_food_config
-             from core import text_resource as T
-             
+
              tags, duration = render_food_config(
                  key_prefix="intro_lunch", 
                  label="饭盒配置 (教学)", 
