@@ -59,8 +59,6 @@ def script_intro_main(ctx: IntroScriptContext):
 
     # 3. 机制教学 Step 1 (饭盒)
     elif step == 3:
-        from core.text_resource import KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP, COOK_STIR_FRY, COOK_STEW
-        
         ui_item_box("获得：【石化岩鼠】", "green")
         ui_item_box("获得：【发霉的干粮】", "blue")
         
@@ -77,28 +75,42 @@ def script_intro_main(ctx: IntroScriptContext):
         st.subheader("🎒 饭盒")
         ui_system_msg("💡 **概念**: 饭盒里的食物会在 **每回合开始** 自动食用。适合放置增加防御、持续回血的「基底」食物。", "concept")
         
-        col1, col2 = st.columns([1, 2])
-        with col1:
-            st.selectbox("饭盒食材", ["发霉的干粮"], disabled=True)
-            ui_system_msg("⚠️ 状态: [腐败]", "warning")
-        with col2:
-            st.markdown("👈 **老黑的建议**")
-            st.write("“对于这种垃圾，用**粗切**把它撕碎，然后**慢炖**把烂肉煮化。”")
-            
-            # 锁定显示的工艺选项
-            # 使用常量
-            st.radio("刀工", [KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP], index=0, disabled=True, horizontal=True, key="intro_s3_knife")
-            st.radio("烹饪", [COOK_STIR_FRY, COOK_STEW], index=0, disabled=True, horizontal=True, key="intro_s3_cook")
-            
-            st.write("“别搞什么花样，我们只需要它提供热量（生命值回复）。”")
+        c1, c2 = st.columns([1, 1])
+        with c1:
+             st.markdown("👈 **老黑的建议**")
+             st.write("“对于这种垃圾，用**粗切**把它撕碎，然后**慢炖**把烂肉煮化。”")
+             st.write("“别搞什么花样，我们只需要它提供热量（生命值回复）。”")
+             st.caption("(请在右侧还原老黑的配置)")
+
+        with c2:
+             # 使用通用组件！
+             from ui.components.cooking import render_food_config
+             from core import text_resource as T
+             
+             tags, duration = render_food_config(
+                 key_prefix="intro_lunch", 
+                 label="饭盒配置 (教学)", 
+                 compact=True
+             )
         
-        if st.button("🔽 将口粮塞入 [饭盒]", key="step3_btn"):
-            ctx.go_next()
+        # 教学判断逻辑：不再硬匹配字符串，而是判断结果特性
+        # 目标：发霉的干粮(默认是腐败) -> 经过烹饪 -> 应该没有负面特性，且持续时间长
+        
+        # 简化判断：只要包含"回血"Tag且时长大于10秒即可
+        is_regenerating = any(t.tag.name == "回血" for t in tags)
+        is_long_lasting = duration > 10
+        
+        if is_regenerating and is_long_lasting:
+             ui_system_msg("✅ 完美！这坨糊糊虽然难看，但能让你活下去。", "success")
+             if st.button("🔽 将口粮塞入 [饭盒]", key="step3_btn", type="primary"):
+                ctx.go_next()
+        else:
+             ui_system_msg("❌ 老黑很不满：“你是听不懂人话吗？粗切！慢炖！我们要的是持续回血！”", "warning")
+             st.button("配置未达标", disabled=True)
+
 
     # 4. 机制教学 Step 2 (口袋)
     elif step == 4:
-        from core.text_resource import KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP, COOK_STIR_FRY, COOK_STEW, COOK_SALAD
-        
         ui_dialogue(
             "“很好。那个铁盒子会负责吊着你的命。”<br>"
             "“但现在，看着你手里那只耗子。那才是<b>主菜</b>。”<br>"
@@ -109,38 +121,44 @@ def script_intro_main(ctx: IntroScriptContext):
         st.markdown("---")
         st.subheader("⚡ 战术口袋")
         ui_system_msg("💡 **概念**: 战术口袋是你的 **主动技能槽**。你需要手动点击 [战术口袋] 才能生效。适合放置解毒、爆发输出或瞬间抬血的「功能性」食物。", "concept")
-
-        # 模拟配置区
-        c1, c2 = st.columns(2)
+        
+        c1, c2 = st.columns([1, 1])
         with c1:
-             st.selectbox("口袋食材", ["石化岩鼠"], disabled=True)
-             ui_system_msg("⚠️ 状态: [石化] [剧毒]", "error")
+             st.markdown("**任务目标：**")
+             st.write("1. 消除 [剧毒] 和 [石化]")
+             st.write("2. 获得 [强壮] 甚至更多增益")
+             st.write("3. 爆发力 (短时间生效)")
         
         with c2:
-             st.markdown("**请配置你的这一餐：**")
+             from ui.components.cooking import render_food_config
              
-             # 交互式教学：只有选对了才能继续
-             knife = st.radio("刀工", [KNIFE_ROUGH_CHOP, KNIFE_FINE_CHOP], index=0, help="面对坚硬的石化外壳，细切能破坏其结构。")
+             tags, duration = render_food_config(
+                 key_prefix="intro_pocket", 
+                 label="口袋配置 (教学)", 
+                 compact=True
+             )
              
-             if knife == KNIFE_FINE_CHOP:
-                 ui_system_msg("✅ 正确：细切可以粉碎石化外壳，并在短时间内释放所有能量。", "success")
-             else:
-                 ui_system_msg("❌ 思考：粗切保留了太多石头渣子，你需要短平快的爆发。", "warning")
-
-             cook = st.radio("烹饪", [COOK_STIR_FRY, COOK_STEW, COOK_SALAD], index=1, help="高温可以去除毒性。")
-             
-             if cook == COOK_STIR_FRY:
-                 ui_system_msg("✅ 正确：高温爆炒能清除大部分负面特性 (如毒性)。", "success")
-             elif cook == COOK_STEW:
-                 ui_system_msg("❌ 思考：火烧眉毛了！", "warning")
-             else:
-                 ui_system_msg("❌ 思考：凉拌？你想被毒死吗？", "warning")
-
-        if knife == KNIFE_FINE_CHOP and cook == COOK_STIR_FRY:
-            if st.button("🔥 完美！", type="primary", key="step4_btn"):
-                ctx.go_next()
+        # 智能判断逻辑
+        has_poison = any(t.tag.name == "中毒" for t in tags)
+        has_petrify = any(t.tag.name == "石化" for t in tags)
+        is_burst = duration <= 5
+        
+        if not tags:
+            ui_system_msg("❌ 锅里是空的！", "error")
+        elif has_poison:
+             ui_system_msg("❌ 还有毒性！高温爆炒可以解毒。", "error")
+        elif has_petrify:
+             ui_system_msg("❌ 还有石化外壳！需要细切处理。", "error")
+        elif not is_burst:
+             ui_system_msg("❌ 太慢了！我们需要爆发力 (细切)。", "warning")
         else:
-            st.button("请选择正确的工艺...", disabled=True)
+             # 成功
+             ui_system_msg("✅ 完美！这是一份没有任何副作用的纯净能量餐！", "success")
+             if st.button("🔥 完美！", type="primary", key="step4_btn"):
+                ctx.go_next()
+             
+        if not (not has_poison and not has_petrify and is_burst):
+             st.button("请根据左侧目标调整工艺...", disabled=True)
 
     # 5. 模拟实战
     elif step == 5:

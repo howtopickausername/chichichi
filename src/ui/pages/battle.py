@@ -4,6 +4,7 @@ from core import gamedata, mechanics
 from core.flow import GameFlow
 from core.mechanics import BattleState
 from ui.components.common import ui_system_msg
+from ui.components.cooking import render_food_config
 
 
 # 辅助函数
