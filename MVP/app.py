@@ -102,6 +102,8 @@ def main():
                 st.session_state.intro_step = 0 # reset intro
                 st.session_state.battle_state = BattleState()
                 switch_page(GamePage.BATTLE)
+            if st.button("🏕️ Jump to Camp"):
+                switch_page(GamePage.CAMP)
             if st.button("Plotly 测试"):
                 switch_page(GamePage.PLOTLY_HUD_TEST)
 
