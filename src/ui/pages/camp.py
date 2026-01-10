@@ -1,6 +1,7 @@
 import streamlit as st
 
 from core.enums import CampState
+from ui.components.common import ui_narrative, ui_speaker, ui_dialogue
 
 
 # --- Script/Dialogue Utils ---
@@ -20,14 +21,7 @@ def render_camp_script():
         
     step = st.session_state.camp_script_step
     
-    # 复用 Intro 的样式
-    st.markdown("""
-        <style>
-        .narrative { color: #aaaaaa; font-style: italic; margin-bottom: 10px; font-size: 0.95rem; line-height: 1.4; }
-        .speaker { font-weight: bold; color: #ffbc42; margin-top: 8px; margin-bottom: 4px; font-size: 1rem; }
-        .dialogue { font-size: 1.05rem; margin-bottom: 15px; padding: 8px 12px; border-left: 3px solid #ffbc42; background-color: rgba(255, 188, 66, 0.1); line-height: 1.5; }
-        </style>
-    """, unsafe_allow_html=True)
+    # 样式已全局接管，这里不再通过 st.markdown 注入 style
 
     def finish_script():
         st.session_state.camp_event_id = None
@@ -44,18 +38,20 @@ def render_camp_script():
         st.header("🏕️ 抵达营地")
         
         if step == 0:
-            st.markdown("<div class='narrative'>你拖着疲惫的身体，终于在沼泽边缘找到了一处相对干燥的高地。</div>", unsafe_allow_html=True)
-            st.markdown("<div class='narrative'>老黑（那口锅）自觉地从背包里滚了出来，架在一堆枯木上。</div>", unsafe_allow_html=True)
+            ui_narrative("你拖着疲惫的身体，终于在沼泽边缘找到了一处相对干燥的高地。")
+            ui_narrative("老黑（那口锅）自觉地从背包里滚了出来，架在一堆枯木上。")
             
-            st.markdown("<div class='speaker'>老黑</div>", unsafe_allow_html=True)
-            st.markdown("<div class='dialogue'>“呼……这一路颠得我都快吐了。不过这地方不错，火生得很旺。”</div>", unsafe_allow_html=True)
+            ui_dialogue("“呼……这一路颠得我都快吐了。不过这地方不错，火生得很旺。”", speaker="老黑")
             
             if st.button("坐下休息"):
                 go_next()
                 
         elif step == 1:
-            st.markdown("<div class='speaker'>老黑</div>", unsafe_allow_html=True)
-            st.markdown("<div class='dialogue'>“听着，接下来的路只会更难走。我们需要利用这里的安宁，把搜集到的食材通过<b>[烹饪]</b>变成力量。”<br>“打开你的背包，让我看看你都捡了什么垃圾。”</div>", unsafe_allow_html=True)
+            ui_dialogue(
+                "“听着，接下来的路只会更难走。我们需要利用这里的安宁，把搜集到的食材通过<b>[烹饪]</b>变成力量。”<br>"
+                "“打开你的背包，让我看看你都捡了什么垃圾。”",
+                speaker="老黑"
+            )
             
             if st.button("打开背包", type="primary"):
                 finish_script() # 剧情结束，进入正常营地界面

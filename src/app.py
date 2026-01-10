@@ -4,6 +4,7 @@ from core.enums import GamePage
 from core.mechanics import BattleState
 from ui.components import hud
 from ui.config import UI_ASSETS
+from ui.styles import load_global_styles
 from ui.pages import intro, camp, battle
 
 # 0. 基础配置
@@ -42,87 +43,7 @@ def switch_page(new_page: GamePage):
 
 def set_background(asset_key: str):
     """设置全屏背景图"""
-    url = UI_ASSETS["backgrounds"].get(asset_key)
-    if not url:
-        return
-
-    st.markdown(
-        f"""
-        <style>
-        .stApp {{
-            background-image: url("{url}");
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-        }}
-
-        /* === 锅不能停 UI 设计约定：白色系文本 + 黑色描边 === */
-        /* 为了不影响侧边栏 (Sidebar)，我们限定 scope 为 section[data-testid="stMain"] */
-
-        /* 1. 强制主窗口文本为白色 */
-        section[data-testid="stMain"] p, 
-        section[data-testid="stMain"] label, 
-        section[data-testid="stMain"] div[data-testid="stMarkdownContainer"] p, 
-        section[data-testid="stMain"] .stMarkdown {{
-            color: #F0F0F0 !important; /* 标准白：正文 */
-        }}
-        
-        section[data-testid="stMain"] h1, 
-        section[data-testid="stMain"] h2, 
-        section[data-testid="stMain"] h3, 
-        section[data-testid="stMain"] h4, 
-        section[data-testid="stMain"] h5, 
-        section[data-testid="stMain"] h6 {{
-            color: #FFFFFF !important; /* 高亮白：标题 */
-        }}
-        
-        section[data-testid="stMain"] .stCaption, 
-        section[data-testid="stMain"] .stCaption p {{
-            color: #E0E0E0 !important; /* 次要白：说明文字 */
-        }}
-
-        /* 2. 统一黑色描边 (只针对主窗口) */
-        section[data-testid="stMain"] h1, 
-        section[data-testid="stMain"] h2, 
-        section[data-testid="stMain"] h3, 
-        section[data-testid="stMain"] h4, 
-        section[data-testid="stMain"] h5, 
-        section[data-testid="stMain"] h6, 
-        section[data-testid="stMain"] p, 
-        section[data-testid="stMain"] label, 
-        section[data-testid="stMain"] div[data-testid="stMarkdownContainer"] {{
-             text-shadow: 
-                 -1px -1px 0 #000,  
-                  1px -1px 0 #000,
-                 -1px  1px 0 #000,
-                  1px  1px 0 #000,
-                  2px 2px 4px rgba(0,0,0,0.8);
-        }}
-
-        /* 3. 特殊组件豁免 (恢复深色文字 + 去除描边) */
-        
-        /* A. Streamlit 原生 Alert (.stAlert, 包括 st.success, st.info 等) */
-        section[data-testid="stMain"] .stAlert p, 
-        section[data-testid="stMain"] .stAlert div[data-testid="stMarkdownContainer"] p,
-        section[data-testid="stMain"] .stAlert div[data-testid="stMarkdownContainer"] {{
-            color: #31333F !important; /* 恢复为深灰 */
-            text-shadow: none !important;
-        }}
-
-        /* B. 自定义 Item Box (intro.py 中的获得物品提示) */
-        /* 分别针对 item-green 和 item-blue 恢复原本设计的深色 */
-        section[data-testid="stMain"] .item-green {{
-            color: #0f5132 !important; /* 深绿 */
-            text-shadow: none !important;
-        }}
-        section[data-testid="stMain"] .item-blue {{
-            color: #055160 !important; /* 深蓝 */
-            text-shadow: none !important;
-        }}
-        </style>
-        """,
-        unsafe_allow_html=True
-    )
+    load_global_styles(asset_key)
 
 
 # 4. 渲染函数
