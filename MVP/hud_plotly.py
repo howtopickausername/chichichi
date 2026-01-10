@@ -149,4 +149,4 @@ def render(character_data=None):
     with col2:
         fig = create_character_hud_fig(character_data)
         # 使用动态key保证刷新，虽然st.plotly_chart通常能检测到fig变化，但显式key更稳健
-        st.plotly_chart(fig, use_container_width=True, config={'staticPlot': True}, key=f"hud_chart_{character_data['stats']['物攻']}")
+        st.plotly_chart(fig, width="stretch", config={'staticPlot': True}, key=f"hud_chart_{character_data['stats']['物攻']}")
