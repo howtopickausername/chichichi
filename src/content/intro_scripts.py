@@ -93,7 +93,6 @@ def script_intro_main(ctx: IntroScriptContext):
                  compact=True
              )
         
-        # 教学判断逻辑：不再硬匹配字符串，而是判断结果特性
         # 目标：发霉的干粮(默认是腐败) -> 经过烹饪 -> 应该没有负面特性，且持续时间长
         
         # 简化判断：只要包含"回血"Tag且时长大于10秒即可
