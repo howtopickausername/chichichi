@@ -52,28 +52,25 @@ def render_start():
     st.title("🍲 锅不能停：灰烬食典")
     ui_system_msg("在万物静止的灰烬中，重燃生命的灶火。", "concept")
     st.markdown("---")
+    
+    from core.flow import GameFlow
     if st.button("🔥 开火烧锅", type="primary"):
-        st.session_state.battle_state = BattleState()  # 重置战斗数据
-        st.session_state.history = []
-        st.session_state.intro_step = 0
-        switch_page(GamePage.INTRO)
+        GameFlow.start_new_game()
 
 
 def render_intro():
     set_background("intro_bg")
 
-    # Intro 结束后前往 CAMP
-    def on_intro_finish():
-        st.session_state.camp_event_id = "first_arrival"  # 设置初始营地剧情
-        switch_page(GamePage.CAMP)
-
-    intro.render_intro(on_finish_callback=on_intro_finish)
+    # 现在直接使用 GameFlow
+    from core.flow import GameFlow
+    intro.render_intro(on_finish_callback=GameFlow.finish_intro)
 
 
 def render_camp():
     set_background("camp_main")
-    # 定义回调：从营地出发去战斗
-    st.session_state.switch_page_callback = lambda: switch_page(GamePage.BATTLE)
+    # 绑定出发回调
+    from core.flow import GameFlow
+    st.session_state.switch_page_callback = GameFlow.camp_to_exploration
     camp.render_camp()
 
 

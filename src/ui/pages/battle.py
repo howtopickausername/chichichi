@@ -4,13 +4,10 @@ from core import gamedata, mechanics
 from core.enums import GamePage
 from core.mechanics import BattleState
 from ui.components.common import ui_system_msg
+from core.flow import GameFlow
 
 
 # 辅助函数
-def switch_page(new_page: GamePage):
-    st.session_state.page = new_page
-    st.rerun()
-
 def render_food_config(key_prefix, label, compact=False):
     """
     配置组件
@@ -44,12 +41,12 @@ def render_food_config(key_prefix, label, compact=False):
     if compact:
         c1, c2 = st.columns(2)
         with c1:
-            knife = st.selectbox("刀工", ["细切（爆发）", "粗切（持久）"], index=idx_knife, key=k_knife)
+            knife = st.selectbox("刀工", ["细切（爆炸）", "粗切（持久）"], index=idx_knife, key=k_knife)
         with c2:
-            cook = st.selectbox("烹饪", ["爆炒（纯净）", "慢炖（潜力）", "凉拌（极致）"], key=k_cook)
+            cook = st.selectbox("烹饪", ["爆炒（纯净）", "慢炖（潜力）"], key=k_cook)
     else:
-        knife = st.radio(f"刀工 ({key_prefix})", ["细切（爆发）", "粗切（持久）"], index=idx_knife, key=k_knife)
-        cook = st.radio(f"烹饪 ({key_prefix})", ["爆炒（纯净）", "慢炖（潜力）", "凉拌（极致）"], key=k_cook)
+        knife = st.radio(f"刀工 ({key_prefix})", ["细切（爆炸）", "粗切（持久）"], index=idx_knife, key=k_knife)
+        cook = st.radio(f"烹饪 ({key_prefix})", ["白鼠 olmak（纯净）", "慢炖（潜力）", "凉拌（极致）"], key=k_cook)
     
     # 4. 预览计算
     final_tags, duration = mechanics.process_ingredient(ingredient, knife, cook)
@@ -86,7 +83,7 @@ def render_battle():
     with st.sidebar:
         st.title("⚙️ 系统菜单")
         if st.button("🏠 返回标题"):
-            switch_page(GamePage.START)
+            GameFlow.start_new_game()
 
     history = st.session_state.history
     state = st.session_state.battle_state
@@ -175,11 +172,21 @@ def render_battle():
                      st.rerun()
 
         else:
-            ui_system_msg("💀 胜负已分", "error")
-            if st.button("重新挑战", type="primary", use_container_width=True):
-                st.session_state.battle_state = BattleState()
-                st.session_state.history = []
-                st.rerun()
+            # 战斗结束，检查胜负
+            if state.player_hp <= 0:
+                ui_system_msg("💀 胜负已分：你倒下了...", "error")
+                if st.button("重新挑战", type="primary", use_container_width=True):
+                    st.session_state.battle_state = BattleState()
+                    st.session_state.history = []
+                    st.rerun()
+            elif state.boss_hp <= 0:
+                 # TODO: Mechanics里还没判定 Boss 死亡，临时在这用 HP<=0 判断
+                 # 如果有 on_battle_finish 回调，应该在这里触发
+                 # 这里我们直接调用 GameFlow
+                 ui_system_msg("🎉 胜利！", "success")
+                 st.balloons()
+                 if st.button("前往营地", type="primary", use_container_width=True):
+                     GameFlow.battle_victory_to_camp()
 
     # --- 3. 日志区 (全局) ---
     with st.expander("📜 战斗日志 (Logs)", expanded=False):
