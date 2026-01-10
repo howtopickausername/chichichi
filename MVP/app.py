@@ -7,6 +7,7 @@ import battle_page
 import mechanics
 import gamedata
 from mechanics import BattleState
+import hud_plotly
 
 # 0. 基础配置
 st.set_page_config(page_title="ChiChiChi Rebuild", layout="wide")
@@ -52,25 +53,25 @@ def render_start():
 def render_intro():
     intro_scene.render_intro(on_finish_callback=lambda: switch_page(GamePage.BATTLE))
 
-def render_plotly_test():
+def render_plotly_hud_test():
     with st.sidebar:
         if st.button("⬅️ Back"):
             switch_page(GamePage.START)
-    st.title("📊 Plotly 实验性功能 (开发中)")
-    st.success("这里将用于聚合展示战斗数据")
+    st.title("📊 Plotly 实现HUD 实验性功能 (开发中)")
+    hud_plotly.render()
 
 # 5. 主分发器
 def main():
     # --- DevTools ---
     with st.sidebar:
-        if st.checkbox("� DevMode", value=True):
+        if st.checkbox("DevMode", value=True):
             st.warning("开发者菜单")
             if st.button("🚀 Jump to Battle"):
                 st.session_state.intro_step = 0 # reset intro
                 st.session_state.battle_state = BattleState()
                 switch_page(GamePage.BATTLE)
-            if st.button("� Plotly 测试"):
-                switch_page(GamePage.PLOTLY_TEST)
+            if st.button("Plotly 测试"):
+                switch_page(GamePage.PLOTLY_HUD_TEST)
 
     # Router
     if st.session_state.page == GamePage.START:
@@ -79,8 +80,8 @@ def main():
         render_intro()
     elif st.session_state.page == GamePage.BATTLE:
         battle_page.render_battle()
-    elif st.session_state.page == GamePage.PLOTLY_TEST:
-        render_plotly_test()
+    elif st.session_state.page == GamePage.PLOTLY_HUD_TEST:
+        render_plotly_hud_test()
     else:
         st.error(f"Unknown Page State: {st.session_state.page}")
         if st.button("Reset System"):
