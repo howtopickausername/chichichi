@@ -57,23 +57,40 @@ def set_background(asset_key: str):
         }}
 
         /* === 锅不能停 UI 设计约定：白色系文本 + 黑色描边 === */
+        /* 为了不影响侧边栏 (Sidebar)，我们限定 scope 为 section[data-testid="stMain"] */
 
-        /* 1. 强制全局文本为白色，解决 Streamlit 默认黑字看不清的问题 */
-        .stApp, .stApp p, .stApp label, .stApp div[data-testid="stMarkdownContainer"] p, .stApp .stMarkdown {{
+        /* 1. 强制主窗口文本为白色 */
+        section[data-testid="stMain"] p, 
+        section[data-testid="stMain"] label, 
+        section[data-testid="stMain"] div[data-testid="stMarkdownContainer"] p, 
+        section[data-testid="stMain"] .stMarkdown {{
             color: #F0F0F0 !important; /* 标准白：正文 */
         }}
         
-        .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6 {{
+        section[data-testid="stMain"] h1, 
+        section[data-testid="stMain"] h2, 
+        section[data-testid="stMain"] h3, 
+        section[data-testid="stMain"] h4, 
+        section[data-testid="stMain"] h5, 
+        section[data-testid="stMain"] h6 {{
             color: #FFFFFF !important; /* 高亮白：标题 */
         }}
         
-        .stApp .stCaption, .stApp .stCaption p {{
+        section[data-testid="stMain"] .stCaption, 
+        section[data-testid="stMain"] .stCaption p {{
             color: #E0E0E0 !important; /* 次要白：说明文字 */
         }}
 
-        /* 2. 统一黑色描边，确保在任何背景（包括亮色背景）下的可读性 */
-        .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6, 
-        .stApp p, .stApp span, .stApp label, .stApp div[data-testid="stMarkdownContainer"] {{
+        /* 2. 统一黑色描边 (只针对主窗口) */
+        section[data-testid="stMain"] h1, 
+        section[data-testid="stMain"] h2, 
+        section[data-testid="stMain"] h3, 
+        section[data-testid="stMain"] h4, 
+        section[data-testid="stMain"] h5, 
+        section[data-testid="stMain"] h6, 
+        section[data-testid="stMain"] p, 
+        section[data-testid="stMain"] label, 
+        section[data-testid="stMain"] div[data-testid="stMarkdownContainer"] {{
              text-shadow: 
                  -1px -1px 0 #000,  
                   1px -1px 0 #000,
