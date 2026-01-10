@@ -3,6 +3,7 @@ import streamlit as st
 from core import gamedata, mechanics
 from core.enums import GamePage
 from core.mechanics import BattleState
+from ui.components.common import ui_system_msg
 
 
 # 辅助函数
@@ -29,7 +30,7 @@ def render_food_config(key_prefix, label, compact=False):
     ingredient = ingredient_func()
     
     if not compact:
-        st.caption(f"_{ingredient.description}_")
+        ui_system_msg(f"_{ingredient.description}_", "concept")
         tags_preview = [f"{t.tag.icon} {t.tag.name}" for t in ingredient.tags if not t.is_hidden]
         if tags_preview:
             st.markdown(f"Tags: {', '.join(tags_preview)}")
@@ -67,16 +68,16 @@ def render_food_config(key_prefix, label, compact=False):
         
         effect_str = " ".join(preview_strs) + f" ⏱️{duration}s"
         if compact:
-            st.info(effect_str)
+            ui_system_msg(effect_str, "info")
         else:
             st.markdown(effect_str)
             for itag in final_tags: # 桌面端显示详细描述
-                 st.caption(f"{itag.tag.name}: {itag.tag.description}")
+                 ui_system_msg(f"{itag.tag.name}: {itag.tag.description}", "concept")
     else:
         if compact:
-            st.warning("⚠️ 无效果")
+            ui_system_msg("⚠️ 无效果", "warning")
         else:
-            st.warning("无有效效果")
+            ui_system_msg("无有效效果", "warning")
         
     return final_tags, duration
 
@@ -96,7 +97,7 @@ def render_battle():
     # --- 1. 先渲染配置 Tab，以便获取当前配置数据给战斗页使用 ---
     
     with tab_lunch:
-        st.caption("💡 饭盒里的食物会在 **每回合开始时** 自动食用。适合放置持续回血或叠甲的 Buff。")
+        ui_system_msg("💡 饭盒里的食物会在 **每回合开始时** 自动食用。适合放置持续回血或叠甲的 Buff。", "concept")
         lunch_tags, lunch_duration = render_food_config("lunch", "饭盒配置", compact=False)
         
         # 数据同步：如果是第0回合，强制更新 pending_lunch
@@ -104,7 +105,7 @@ def render_battle():
             state.pending_lunch = (lunch_tags, lunch_duration)
 
     with tab_pocket:
-        st.caption("💡 战术口袋是你的 **主动手牌**。在战斗 Tab 点击 [战术口袋] 时生效。")
+        ui_system_msg("💡 战术口袋是你的 **主动手牌**。在战斗 Tab 点击 [战术口袋] 时生效。", "concept")
         pocket_tags, pocket_duration = render_food_config("pocket", "口袋配置", compact=False)
 
     # --- 2. 渲染战斗主界面 ---
@@ -131,7 +132,7 @@ def render_battle():
             buff_texts = [f"`{b.name}({b.duration}s)`" for b in state.active_buffs]
             st.markdown(" ".join(buff_texts))
         else:
-            st.caption("No Active Buffs")
+            ui_system_msg("No Active Buffs", "concept")
             
         st.divider()
 
@@ -156,9 +157,9 @@ def render_battle():
 
             # 配置提示
             if not pocket_tags:
-                st.info("👉 口袋空空如也。去 **[🎒 战术口袋]** 标签页配置你的下一餐！")
+                ui_system_msg("👉 口袋空空如也。去 **[🎒 战术口袋]** 标签页配置你的下一餐！", "info")
             
-            st.caption("---")
+            st.markdown("---")
             
              # C. 辅助操作
             sub_c1, sub_c2 = st.columns(2)
@@ -174,7 +175,7 @@ def render_battle():
                      st.rerun()
 
         else:
-            st.error("💀 胜负已分")
+            ui_system_msg("💀 胜负已分", "error")
             if st.button("重新挑战", type="primary", use_container_width=True):
                 st.session_state.battle_state = BattleState()
                 st.session_state.history = []

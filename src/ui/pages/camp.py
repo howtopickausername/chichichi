@@ -1,7 +1,7 @@
 import streamlit as st
 
 from core.enums import CampState
-from ui.components.common import ui_narrative, ui_speaker, ui_dialogue
+from ui.components.common import ui_narrative, ui_speaker, ui_dialogue, ui_system_msg
 
 
 # --- Script/Dialogue Utils ---
@@ -87,10 +87,10 @@ def render_enter_camp():
 
 def render_backpack():
     st.subheader("🎒 背包")
-    st.caption("这里存放着你在旅途中收集的食材。")
+    ui_system_msg("这里存放着你在旅途中收集的食材。", "concept")
     
     # Placeholder for Backpack UI
-    st.warning("TODO: 展示食材列表")
+    ui_system_msg("TODO: 展示食材列表", "warning")
     
     col1, col2 = st.columns([1, 4])
     with col1:
@@ -124,7 +124,7 @@ def render_cooking():
 
 def render_cooking_result():
     st.subheader("✨ 烹饪完成!")
-    st.success("获得料理：(TODO: 料理名称)")
+    ui_system_msg("获得料理：(TODO: 料理名称)", "success")
     
     # 动画占位
     st.balloons()
@@ -184,4 +184,4 @@ def render_camp():
     elif state == CampState.DINING:
         render_dining()
     else:
-        st.error(f"Unknown Camp State: {state}")
+        ui_system_msg(f"Unknown Camp State: {state}", "error")

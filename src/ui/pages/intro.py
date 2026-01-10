@@ -176,6 +176,6 @@ def render_intro(on_finish_callback):
     # 为了防止 step 这里通过旧存档跳进来，加一个兜底
     else:
         # 重置逻辑
-        st.warning("教程流程已更新，正在重置进度...")
+        ui_system_msg("教程流程已更新，正在重置进度...", "warning")
         st.session_state.intro_step = 0
         st.rerun()

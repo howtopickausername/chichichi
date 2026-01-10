@@ -4,6 +4,8 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
+from ui.components.common import ui_system_msg
+
 
 def create_character_hud_fig(character_data):
     """
@@ -144,7 +146,7 @@ def render(character_data=None):
     
     with col1:
         st.markdown(f"### {character_data['name']}")
-        st.caption(character_data['class'])
+        ui_system_msg(character_data['class'], "concept")
         # 这里可以用 st.image 放一个角色图，如果没有就放个占位
         st.image("https://youke3.picui.cn/s1/2026/01/10/6961d6f2a93f9.png", caption="Stormsword")
         

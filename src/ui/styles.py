@@ -128,19 +128,23 @@ def load_global_styles(bg_key: str = None):
             border-radius: 4px; 
             font-size: 0.95rem; 
             font-weight: 500;
+            /* 统一添加黑色描边，确保在复杂背景下清晰可见 */
+            text-shadow: 
+                -1px -1px 0 #000,  
+                 1px -1px 0 #000,
+                -1px  1px 0 #000,
+                 1px  1px 0 #000 !important;
         }
         
         section[data-testid="stMain"] .item-green { 
-            background-color: rgba(25, 135, 84, 0.25); /* 深绿半透明 */
-            color: #75b798 !important; /* 亮淡绿字 */
+            background-color: rgba(25, 135, 84, 0.35); /*稍微加深一点背景不透明度 */
+            color: #75b798 !important; 
             border: 1px solid #198754; 
-            text-shadow: none !important;
         }
         section[data-testid="stMain"] .item-blue { 
-            background-color: rgba(13, 202, 240, 0.25); /* 深蓝半透明 */
-            color: #6edff6 !important; /* 亮青蓝字 */
+            background-color: rgba(13, 202, 240, 0.35); 
+            color: #6edff6 !important; 
             border: 1px solid #0dcaf0; 
-            text-shadow: none !important;
         }
 
         /* === 新增：系统提示消息 (替代 st.info/st.success 等) === */
@@ -152,39 +156,47 @@ def load_global_styles(bg_key: str = None):
             border-left: 4px solid; 
             font-size: 1rem;
             line-height: 1.5;
+            /* 统一添加黑色描边，确保在复杂背景下清晰可见 */
+            text-shadow: 
+                -1px -1px 0 #000,  
+                 1px -1px 0 #000,
+                -1px  1px 0 #000,
+                 1px  1px 0 #000 !important;
         }
+        
+        /* 稍微加深所有背景的不透明度 0.x -> +0.1，配合描边效果更好 */
         
         /* 1. 信息/发现 (Info) - 青色系 */
         .msg-info { 
-            background-color: rgba(0, 0, 0, 0.6); 
+            background-color: rgba(0, 0, 0, 0.7); 
             border-left-color: #17a2b8;
             color: #e0f7fa !important;
         } 
         
         /* 2. 成功 (Success) - 绿色系 */
         .msg-success { 
-            background-color: rgba(25, 135, 84, 0.2); 
+            background-color: rgba(25, 135, 84, 0.4); 
             border-left-color: #28a745; 
             color: #d1e7dd !important; 
         } 
 
         /* 3. 警告/状态 (Warning) - 黄色系 */
         .msg-warning { 
-            background-color: rgba(255, 193, 7, 0.15); 
+            background-color: rgba(255, 193, 7, 0.3); 
             border-left-color: #ffc107; 
             color: #fff3cd !important; 
         } 
 
         /* 4. 错误/危险 (Error) - 红色系 */
         .msg-error { 
-            background-color: rgba(220, 53, 69, 0.2); 
+            background-color: rgba(220, 53, 69, 0.4); 
             border-left-color: #dc3545; 
             color: #f8d7da !important; 
         }
 
         /* 5. 概念/说明 (Concept) - 灰色/紫色系 */
         .msg-concept { 
-            background-color: rgba(108, 117, 125, 0.2); 
+            background-color: rgba(108, 117, 125, 0.4); 
             border-left-color: #a0a0a0; 
             color: #e2e3e5 !important;
             font-size: 0.9rem; /* 概念说明字体稍小 */

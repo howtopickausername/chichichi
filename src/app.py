@@ -6,6 +6,7 @@ from ui.components import hud
 from ui.config import UI_ASSETS
 from ui.styles import load_global_styles
 from ui.pages import intro, camp, battle
+from ui.components.common import ui_system_msg
 
 # 0. 基础配置
 st.set_page_config(page_title="ChiChiChi Rebuild", layout="wide")
@@ -50,7 +51,7 @@ def set_background(asset_key: str):
 def render_start():
     set_background("start_screen")
     st.title("🍲 锅不能停：灰烬食典")
-    st.caption("在万物静止的灰烬中，重燃生命的灶火。")
+    ui_system_msg("在万物静止的灰烬中，重燃生命的灶火。", "concept")
     st.markdown("---")
     if st.button("🔥 开火烧锅", type="primary"):
         st.session_state.battle_state = BattleState()  # 重置战斗数据
@@ -90,7 +91,7 @@ def main():
     # --- DevTools ---
     with st.sidebar:
         if st.checkbox("DevMode", value=True):
-            st.warning("开发者菜单")
+            ui_system_msg("开发者菜单", "warning")
             if st.button("🚀 Jump to Battle"):
                 st.session_state.intro_step = 0  # reset intro
                 st.session_state.battle_state = BattleState()
@@ -114,7 +115,7 @@ def main():
     elif st.session_state.page == GamePage.PLOTLY_HUD_TEST:
         render_plotly_hud_test()
     else:
-        st.error(f"Unknown Page State: {st.session_state.page}")
+        ui_system_msg(f"Unknown Page State: {st.session_state.page}", "error")
         if st.button("Reset System"):
             st.session_state.page = GamePage.START
             st.rerun()
