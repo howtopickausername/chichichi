@@ -3,6 +3,9 @@ import time
 from enums import GamePage
 import intro_scene
 import battle_page
+import camp_page
+from ui_config import UI_ASSETS
+
 # --- IMPORT GAME MODULES ---
 import mechanics
 import gamedata
@@ -39,8 +42,29 @@ def switch_page(new_page: GamePage):
     st.session_state.page = new_page
     st.rerun()
 
+def set_background(asset_key: str):
+    """设置全屏背景图"""
+    url = UI_ASSETS["backgrounds"].get(asset_key)
+    if not url:
+        return
+        
+    st.markdown(
+        f"""
+        <style>
+        .stApp {{
+            background-image: url("{url}");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
 # 4. 渲染函数
 def render_start():
+    set_background("start_screen")
     st.title("🍲 锅不能停：灰烬食典")
     st.caption("在万物静止的灰烬中，重燃生命的灶火。")
     st.markdown("---")
@@ -51,7 +75,15 @@ def render_start():
         switch_page(GamePage.INTRO)
 
 def render_intro():
-    intro_scene.render_intro(on_finish_callback=lambda: switch_page(GamePage.BATTLE))
+    set_background("intro_bg")
+    # Intro 结束后前往 CAMP
+    intro_scene.render_intro(on_finish_callback=lambda: switch_page(GamePage.CAMP))
+
+def render_camp():
+    set_background("camp_main")
+    # 定义回调：从营地出发去战斗
+    st.session_state.switch_page_callback = lambda: switch_page(GamePage.BATTLE)
+    camp_page.render_camp()
 
 def render_plotly_hud_test():
     with st.sidebar:
@@ -78,7 +110,10 @@ def main():
         render_start()
     elif st.session_state.page == GamePage.INTRO:
         render_intro()
+    elif st.session_state.page == GamePage.CAMP:
+        render_camp()
     elif st.session_state.page == GamePage.BATTLE:
+        set_background("battle_swamp")
         battle_page.render_battle()
     elif st.session_state.page == GamePage.PLOTLY_HUD_TEST:
         render_plotly_hud_test()

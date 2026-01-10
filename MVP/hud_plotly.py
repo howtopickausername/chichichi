@@ -144,7 +144,7 @@ def render(character_data=None):
         st.markdown(f"### {character_data['name']}")
         st.caption(character_data['class'])
         # 这里可以用 st.image 放一个角色图，如果没有就放个占位
-        st.image("https://placehold.co/300x400/png?text=Hero", caption="Stormsword")
+        st.image("https://youke3.picui.cn/s1/2026/01/10/6961d6f2a93f9.png", caption="Stormsword")
         
     with col2:
         fig = create_character_hud_fig(character_data)
