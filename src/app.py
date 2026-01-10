@@ -3,10 +3,9 @@ import streamlit as st
 from core.enums import GamePage
 from core.mechanics import BattleState
 from ui.components import hud
-from ui.config import UI_ASSETS
-from ui.styles import load_global_styles
-from ui.pages import intro, camp, battle
 from ui.components.common import ui_system_msg
+from ui.pages import intro, camp, battle
+from ui.styles import load_global_styles
 
 # 0. 基础配置
 st.set_page_config(page_title="ChiChiChi Rebuild", layout="wide")

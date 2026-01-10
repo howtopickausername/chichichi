@@ -1,7 +1,7 @@
 import streamlit as st
 
 from core.enums import CampState
-from ui.components.common import ui_narrative, ui_speaker, ui_dialogue, ui_system_msg
+from ui.components.common import ui_narrative, ui_dialogue, ui_system_msg
 
 
 # --- Script/Dialogue Utils ---

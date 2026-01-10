@@ -1,5 +1,7 @@
 import streamlit as st
-from ui.components.common import ui_narrative, ui_speaker, ui_dialogue, ui_item_box, ui_system_msg
+
+from ui.components.common import ui_narrative, ui_dialogue, ui_item_box, ui_system_msg
+
 
 # 我们需要引用 gamedata 来获取食材信息，但尽量不引用 mechanics 避免复杂
 

@@ -1,5 +1,7 @@
 import streamlit as st
+
 from ui.config import UI_ASSETS
+
 
 def load_global_styles(bg_key: str = None):
     """
