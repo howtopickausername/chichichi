@@ -115,7 +115,7 @@ def load_global_styles(bg_key: str = None):
             margin-bottom: 15px; 
             padding: 8px 12px; 
             border-left: 3px solid #ffbc42; 
-            background-color: rgba(0, 0, 0, 0.6); /* 改为深色半透明背景，衬托白字 */
+            background-color: rgba(0, 0, 0, 0.6); /* 改为深色半透明背景，凸现白字 */
             border-radius: 0 4px 4px 0;
             line-height: 1.5; 
         }
@@ -204,6 +204,122 @@ def load_global_styles(bg_key: str = None):
             font-size: 0.9rem; /* 概念说明字体稍小 */
             font-style: italic;
         }
+
+        /* === 6. 食材/物品卡片 (Inventory) === */
+        
+        .ing-card {
+            background-color: rgba(30, 30, 35, 0.95); /* 更深的底色，面板感更强 */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            /* 确保内部 HTML 不会被 markdown 样式干扰 */
+            font-family: 'Source Sans Pro', sans-serif;
+        }
+        
+        /* 头部样式调整 */
+        .ing-header {
+            display: flex;
+            align-items: flex-start; /* 对齐顶部 */
+            gap: 16px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            padding-bottom: 12px;
+        }
+        
+        .ing-emoji {
+            font-size: 2.8rem;
+            line-height: 1.1;
+            background: rgba(255,255,255,0.05);
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .ing-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #ffffff !important;
+            margin: 0 0 4px 0;
+            line-height: 1.2;
+        }
+        
+        .ing-desc {
+            font-size: 0.95rem;
+            color: #bbbbbb !important;
+            line-height: 1.4;
+            font-style: normal;
+        }
+
+        /* Tag 区域 */
+        .tag-section {
+            margin-top: 4px;
+        }
+        
+        .tag-group-label {
+            display: block;
+            font-size: 0.75rem;
+            color: #888;
+            margin: 8px 0 4px 0;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Tag 长条样式 (新设计) */
+        .tag-row {
+            display: flex;
+            flex-direction: column; /* 垂直堆叠 */
+            gap: 6px;
+        }
+
+        .game-tag-long {
+            display: flex;
+            align-items: center;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+            background-color: rgba(0,0,0,0.3);
+            width: 100%; /* 占满宽度 */
+        }
+        
+        /* Tag 图标和名字 */
+        .tag-meta {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-right: 12px;
+            min-width: 80px; /* 对齐用 */
+            color: #fff !important;
+        }
+        
+        /* Tag 描述 */
+        .tag-desc-text {
+            color: #ddd !important;
+            font-size: 0.9rem;
+            flex: 1; /* 撑满剩余空间 */
+        }
+
+        /* 正面 Tag 变种 */
+        .tag-pos {
+            background-color: rgba(20, 40, 25, 0.4);
+            border-color: rgba(40, 167, 69, 0.3);
+        }
+        .tag-pos .tag-meta { color: #75b798 !important; }
+        
+        /* 负面 Tag 变种 */
+        .tag-neg {
+            background-color: rgba(40, 20, 20, 0.4);
+            border-color: rgba(220, 53, 69, 0.3);
+        }
+        .tag-neg .tag-meta { color: #f87171 !important; }
+        
+        /* 数值染色 (沿用) */
+        .val-pos { color: #4ade80; font-weight: bold; }
+        .val-neg { color: #f87171; font-weight: bold; }
     """
 
     # 合并 CSS

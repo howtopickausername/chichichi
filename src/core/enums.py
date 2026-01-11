@@ -1,11 +1,12 @@
-from enum import Enum
+from enum import Enum, auto
 
 class GamePage(Enum):
-    START = "START"
-    INTRO = "INTRO"
-    CAMP = "CAMP"
-    BATTLE = "BATTLE"
-    PLOTLY_HUD_TEST = "PLOTLY_TEST"
+    START = auto()
+    INTRO = auto()
+    CAMP = auto()
+    BATTLE = auto()
+    PLOTLY_HUD_TEST = auto()
+    TEST_INVENTORY = auto()  # 新增测试页
 
 class CampState(Enum):
     ENTER = "ENTER"          # 进入营地，展示背景和提示

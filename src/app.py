@@ -4,7 +4,7 @@ from core.enums import GamePage
 from core.mechanics import BattleState
 from ui.components import hud
 from ui.components.common import ui_system_msg, ui_scroll_hint
-from ui.pages import intro, camp, battle
+from ui.pages import intro, camp, battle, test_inventory  # 导入新页面
 from ui.styles import load_global_styles
 
 # 0. 基础配置
@@ -79,11 +79,26 @@ def render_camp():
 
 
 def render_plotly_hud_test():
+    # 统一加入样式环境 (无背景图，但加载全局样式)
+    set_background(None)
+    
     with st.sidebar:
         if st.button("⬅️ Back"):
             switch_page(GamePage.START)
     st.title("📊 Plotly 实现HUD 实验性功能 (开发中)")
     hud.render()
+
+
+def render_test_inventory():
+    """渲染食材测试页面的统一包装器"""
+    # 统一加入样式环境 (这里可以复用 camp_main 背景，或者留空)
+    set_background("camp_main") # 使用营地背景，更有沉浸感
+    
+    with st.sidebar:
+        if st.button("⬅️ Back"):
+            switch_page(GamePage.START)
+            
+    test_inventory.render_test_page()
 
 
 # 5. 主分发器
@@ -99,8 +114,10 @@ def main():
             if st.button("🏕️ Jump to Camp"):
                 st.session_state.camp_event_id = "first_arrival"  # 开启剧情
                 switch_page(GamePage.CAMP)
-            if st.button("Plotly 测试"):
+            if st.button("📊 Plotly 测试"):
                 switch_page(GamePage.PLOTLY_HUD_TEST)
+            if st.button("🧪 Inventory 测试"): # 新增按钮
+                switch_page(GamePage.TEST_INVENTORY)
 
     # Router
     if st.session_state.page == GamePage.START:
@@ -114,6 +131,8 @@ def main():
         battle.render_battle()
     elif st.session_state.page == GamePage.PLOTLY_HUD_TEST:
         render_plotly_hud_test()
+    elif st.session_state.page == GamePage.TEST_INVENTORY: # 使用新的包装函数
+        render_test_inventory()
     else:
         ui_system_msg(f"Unknown Page State: {st.session_state.page}", "error")
         if st.button("Reset System"):
