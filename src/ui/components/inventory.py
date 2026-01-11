@@ -1,6 +1,9 @@
 import re
+
 import streamlit as st
+
 from core.gamedata import Ingredient, IngredientTag
+
 
 def _clean_html(html: str) -> str:
     """

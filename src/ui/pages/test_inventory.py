@@ -1,8 +1,8 @@
 import streamlit as st
+
+from core.gamedata import Ingredient, IngredientTag, Tag
 from ui.components.common import ui_system_msg
 from ui.components.inventory import render_ingredient_card
-from ui.styles import load_global_styles
-from core.gamedata import Ingredient, IngredientTag, Tag
 
 # --- 临时的测试数据构造 ---
 # 这样不需要污染 core/gamedata.py 就能测试各种边缘情况

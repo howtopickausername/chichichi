@@ -4,7 +4,7 @@ from core import gamedata, mechanics
 from ui.components.common import ui_system_msg
 
 
-def render_food_config(key_prefix, label, compact=False):
+def render_food_config(key_prefix, label, compact=False) -> tuple[list, int]:
     """
     烹饪配置组件。
     包含：食材选择 -> 刀工选择 -> 烹饪法选择 -> 实时结果预览。

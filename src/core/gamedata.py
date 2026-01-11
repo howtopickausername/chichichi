@@ -86,6 +86,23 @@ TAG_SLOW = Tag(
     polarity=-1
 )
 
+# --- 新增 Tag ---
+TAG_ROT = Tag(
+    name="腐败",
+    icon="🦠",
+    description="每秒受到 2 点伤害，持续 20 秒。",
+    polarity=-1,
+    dot_damage=2
+)
+
+TAG_SATIETY = Tag(
+    name="充饥",
+    icon="🍞",
+    description="每秒恢复 2 点生命，持续 30 秒。",
+    polarity=1,
+    dot_damage=-2
+)
+
 # 2. 食材定义
 def get_medusa_meat():
     # 使用函数返回新实例，避免修改污染原始数据
@@ -109,9 +126,38 @@ def get_slime_jelly():
         ]
     )
 
+# --- 新增序章食材 ---
+def get_rock_mouse():
+    return Ingredient(
+        name="石化岩鼠",
+        description="这种老鼠长期啃食石化岩层。皮肉坚硬如铁，但富含能量。",
+        tags=[
+            # 显性：中毒，强壮
+            IngredientTag(TAG_POISON, is_hidden=False),
+            IngredientTag(TAG_STRONG, is_hidden=False),
+            # 隐性：石化 (因为皮太硬，不处理吃下去会消化不良/崩牙，或者就是石化效果)
+            # 按照教程剧情 -> "虽然硬得能砸核桃...那是肉"，说明石化是阻碍，需要处理
+            IngredientTag(TAG_PETRIFY, is_hidden=True)
+        ]
+    )
+
+def get_moldy_ration():
+    return Ingredient(
+        name="发霉的干粮",
+        description="一块不知道放了多少年的压缩饼干，上面长满了绿毛。",
+        tags=[
+            # 显性：腐败 (直接吃掉血)
+            IngredientTag(TAG_ROT, is_hidden=False),
+            # 隐性：保质 (煮熟后能回血)
+            IngredientTag(TAG_SATIETY, is_hidden=True)
+        ]
+    )
+
 ALL_INGREDIENTS = {
     "美杜莎蛇肉": get_medusa_meat,
-    "史莱姆果冻": get_slime_jelly
+    "史莱姆果冻": get_slime_jelly,
+    "石化岩鼠":   get_rock_mouse,
+    "发霉的干粮": get_moldy_ration
 }
 
 # 3. 技术定义 (Techs)
