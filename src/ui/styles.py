@@ -317,6 +317,30 @@ def load_global_styles(bg_key: str = None):
         }
         .tag-neg .tag-meta { color: #f87171 !important; }
         
+        /* === 隐性/未激活 Tag 变种 (新增) === */
+        /* 让一切变灰，表示未生效 */
+        .tag-hidden {
+            background-color: rgba(255, 255, 255, 0.02); /* 极淡的背景 */
+            border-color: rgba(255, 255, 255, 0.1);
+            border-style: dashed; /* 虚线边框，增强“待激活”的心理暗示 */
+        }
+        
+        /* 强制覆盖内部所有元素的颜色 */
+        .tag-hidden .tag-meta { 
+            color: #777777 !important; /* 图标和标题变深灰 */
+        }
+        
+        .tag-hidden .tag-desc-text { 
+            color: #666666 !important; /* 描述文字变更暗的灰 */
+        }
+        
+        /* 强制覆盖数值染色 (把原本的红/绿也变灰) */
+        .tag-hidden .val-pos, 
+        .tag-hidden .val-neg { 
+            color: #777777 !important; 
+            font-weight: normal !important; /* 潜在属性不需要强调数值 */
+        }
+        
         /* 数值染色 (沿用) */
         .val-pos { color: #4ade80; font-weight: bold; }
         .val-neg { color: #f87171; font-weight: bold; }

@@ -37,7 +37,10 @@ def _render_tag_badge(ing_tag: IngredientTag) -> str:
     tag = ing_tag.tag
     
     # 样式类
-    style_cls = "tag-pos" if tag.polarity > 0 else "tag-neg"
+    if ing_tag.is_hidden:
+        style_cls = "tag-hidden"
+    else:
+        style_cls = "tag-pos" if tag.polarity > 0 else "tag-neg"
     
     # 格式化描述 (数值染色)
     desc_html = _format_tag_desc(tag.description, tag.polarity)
