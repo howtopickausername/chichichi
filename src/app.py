@@ -3,7 +3,7 @@ import streamlit as st
 from core.enums import GamePage
 from core.mechanics import BattleState
 from ui.components import hud
-from ui.components.common import ui_system_msg
+from ui.components.common import ui_system_msg, ui_scroll_hint
 from ui.pages import intro, camp, battle
 from ui.styles import load_global_styles
 
@@ -31,6 +31,9 @@ def init_session():
     if 'history' not in st.session_state:
         st.session_state.history = []
 
+    if 'should_show_scroll_hint' not in st.session_state:
+        st.session_state.should_show_scroll_hint = False
+
 
 init_session()
 
@@ -38,6 +41,7 @@ init_session()
 # 3. 辅助函数
 def switch_page(new_page: GamePage):
     st.session_state.page = new_page
+    st.session_state.should_show_scroll_hint = True
     st.rerun()
 
 
@@ -115,6 +119,11 @@ def main():
         if st.button("Reset System"):
             st.session_state.page = GamePage.START
             st.rerun()
+
+    # 全局：切换页面后的滚动提示
+    if st.session_state.get('should_show_scroll_hint', False):
+        ui_scroll_hint()
+        st.session_state.should_show_scroll_hint = False
 
 
 if __name__ == "__main__":

@@ -15,6 +15,8 @@ class StreamlitIntroContext:
         
     def go_next(self):
         st.session_state.intro_step = self._step + 1
+        # 触发底部的滚动提示
+        st.session_state.should_show_scroll_hint = True
         st.rerun()
         
     def finish(self):
