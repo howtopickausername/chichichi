@@ -24,7 +24,7 @@ def render_battle():
 
     with tab_lunch:
         ui_system_msg("💡 饭盒里的食物会在 **每回合开始时** 自动食用。适合放置持续回血或叠甲的 Buff。", "concept")
-        lunch_tags, lunch_duration = render_food_config("lunch", "饭盒配置", compact=False)
+        lunch_tags, lunch_duration = render_food_config("lunch", "饭盒配置")
 
         # 数据同步：如果是第0回合，强制更新 pending_lunch
         if state.time == 0:
@@ -32,7 +32,7 @@ def render_battle():
 
     with tab_pocket:
         ui_system_msg("💡 战术口袋是你的 **主动手牌**。在战斗 Tab 点击 [战术口袋] 时生效。", "concept")
-        pocket_tags, pocket_duration = render_food_config("pocket", "口袋配置", compact=False)
+        pocket_tags, pocket_duration = render_food_config("pocket", "口袋配置")
 
     # --- 2. 渲染战斗主界面 ---
     with tab_battle:

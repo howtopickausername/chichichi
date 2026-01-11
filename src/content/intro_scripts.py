@@ -98,8 +98,7 @@ def script_intro_main(ctx: IntroScriptContext):
 
             tags, duration = render_food_config(
                 key_prefix="intro_lunch",
-                label="饭盒配置 (教学)",
-                compact=True
+                label="饭盒配置 (教学)"
             )
 
         # 目标：发霉的干粮 -> 经过烹饪 -> 应该没有负面特性，且持续时间长
@@ -151,8 +150,7 @@ def script_intro_main(ctx: IntroScriptContext):
 
             tags, duration = render_food_config(
                 key_prefix="intro_pocket",
-                label="口袋配置 (教学)",
-                compact=True
+                label="口袋配置 (教学)"
             )
 
         # 智能判断逻辑
