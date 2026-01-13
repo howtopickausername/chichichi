@@ -1,8 +1,17 @@
 import copy
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Optional
 
 from core.gamedata import Ingredient, IngredientTag, KnifeTech, CookTech
+
+
+@dataclass
+class CookingLog:
+    """烹饪过程日志"""
+    source_tag: Optional[IngredientTag] # 原Tag (None表示新增)
+    result_tag: Optional[IngredientTag] # 结果Tag (None表示被移除)
+    action: str  # "removed" | "kept" | "added" | "transformed"
+    reason: str  # "过滤: 不符合显性" 等
 
 
 # --- 1. 烹饪逻辑 (Process) ---
@@ -12,45 +21,94 @@ def process_ingredient(ingredient: Ingredient, knife_tech: KnifeTech, cook_tech:
     根据刀工和烹饪法，处理食材中的 Tag 列表。
     :param knife_tech: 刀工技术对象 (struct)
     :param cook_tech: 烹饪技术对象 (struct)
-    :return: (List[IngredientTag], int_duration)
+    :return: (List[IngredientTag], int_duration, List[CookingLog])
     """
     processed_tags = []
+    logs: List[CookingLog] = []
     
     # 2. 获取属性 (Properties)
     duration = knife_tech.duration
 
     # 3. 辅助函数：根据策略过滤 Tag
-    def keep_tag(t: IngredientTag) -> bool:
+    def check_tag_survival(t: IngredientTag) -> tuple[bool, str]:
+        """检查 Tag 是否保留，返回 (是否保留, 原因)"""
         mode = cook_tech.strategy
         
         if mode == "PURE":
             # 爆炒：只保留正面显性。移除负面 或 隐性。
-            if t.is_hidden: return False
-            if t.tag.polarity < 0: return False
-            return True
+            if t.is_hidden: 
+                return False, "隐性特性被过滤"
+            if t.tag.polarity < 0: 
+                return False, "高温烧毁了负面杂质"
+            return True, "保留精华"
             
         elif mode == "ALL":
             # 慢炖：全部激活
-            return True
+            return True, "完整释放"
             
         elif mode == "VISIBLE":
             # 凉拌：只保留显性
-            if t.is_hidden: return False
-            return True
+            if t.is_hidden: 
+                return False, "未激活隐性特性"
+            return True, "保留"
             
-        return True # DEFAULT
+        return True, "默认保留" 
 
     # 4. 遍历并处理
     for t in ingredient.tags:
-        new_tag = copy.deepcopy(t)
+        # 深拷贝以隔离
+        current_tag = copy.deepcopy(t)
         
-        if not keep_tag(new_tag):
+        # A. 过滤阶段 (CookTech Effect)
+        is_kept, reason = check_tag_survival(current_tag)
+        
+        if not is_kept:
+            logs.append(CookingLog(
+                source_tag=t,
+                result_tag=None,
+                action="removed",
+                reason=reason
+            ))
             continue
             
-        new_tag.is_active = True
-        processed_tags.append(new_tag)
+        # B. 转化/修改阶段 (目前仅简单激活)
+        # 真正复杂的逻辑可能在这里发生，比如 刀工把 Tag A 变成了 Tag B
+        # 目前逻辑比较简单：
         
-    return processed_tags, duration
+        actions = []
+        if current_tag.is_hidden:
+            current_tag.is_active = True
+            # 如果是慢炖，隐性被激活
+            if cook_tech.strategy == "ALL":
+                actions.append("被慢炖激活")
+                logs.append(CookingLog(
+                    source_tag=t,
+                    result_tag=current_tag,
+                    action="transformed", # 从隐性不可用到可用
+                    reason="长时间烹饪激活了潜能"
+                ))
+            else:
+                 # 虽然逻辑上 active=True 但可能并未被认为是 transform，
+                 # 暂时视作 kept
+                 logs.append(CookingLog(
+                    source_tag=t,
+                    result_tag=current_tag,
+                    action="kept",
+                    reason="保留"
+                ))
+        else:
+             logs.append(CookingLog(
+                source_tag=t,
+                result_tag=current_tag,
+                action="kept",
+                reason="保留"
+            ))
+
+        processed_tags.append(current_tag)
+        
+    # TODO: 未来可以在这里添加 "Added" 逻辑，例如刀工增加新的 Tag
+        
+    return processed_tags, duration, logs
 
 
 # --- 2. 战斗状态机 (State) ---

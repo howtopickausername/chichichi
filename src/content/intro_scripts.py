@@ -96,10 +96,18 @@ def script_intro_main(ctx: IntroScriptContext):
         with c2:
             from ui.components.cooking import render_food_config
 
-            tags, duration = render_food_config(
+            # 教学中由于剧情需要，强制使用发霉口粮
+            target_ingredient = get_moldy_ration()
+            
+            k, c, tags, duration, logs = render_food_config(
+                target_ingredient, 
                 key_prefix="intro_lunch",
-                label="饭盒配置 (教学)"
+                label="饭盒配置"
             )
+            
+            if k and c:
+                from ui.components.cooking import render_cooking_result
+                render_cooking_result(target_ingredient, k, c, tags, duration, logs)
 
         # 目标：发霉的干粮 -> 经过烹饪 -> 应该没有负面特性，且持续时间长
 
@@ -107,7 +115,7 @@ def script_intro_main(ctx: IntroScriptContext):
         # 选择了：发霉的干粮
         # 包含"回血"Tag
         # 时长大于10秒
-        is_regenerating = any(t.tag.name == "回血" for t in tags)
+        is_regenerating = any(t.tag.name == "回血" or t.tag.name == "充饥" for t in tags)
         is_long_lasting = duration > 10
 
         if is_regenerating and is_long_lasting:
@@ -148,10 +156,18 @@ def script_intro_main(ctx: IntroScriptContext):
         with c2:
             from ui.components.cooking import render_food_config
 
-            tags, duration = render_food_config(
+            # 教学中强制使用石化岩鼠
+            target_ingredient = get_rock_mouse()
+            
+            k, c, tags, duration, logs = render_food_config(
+                target_ingredient,
                 key_prefix="intro_pocket",
-                label="口袋配置 (教学)"
+                label="口袋配置"
             )
+
+            if k and c:
+                from ui.components.cooking import render_cooking_result
+                render_cooking_result(target_ingredient, k, c, tags, duration, logs)
 
         # 智能判断逻辑
         has_poison = any(t.tag.name == "中毒" for t in tags)

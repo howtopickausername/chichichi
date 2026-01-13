@@ -1,6 +1,6 @@
 import streamlit as st
 
-from core import mechanics
+from core import mechanics, gamedata
 from core.flow import GameFlow
 from core.mechanics import BattleState
 from ui.components.common import ui_system_msg
@@ -24,7 +24,19 @@ def render_battle():
 
     with tab_lunch:
         ui_system_msg("💡 饭盒里的食物会在 **每回合开始时** 自动食用。适合放置持续回血或叠甲的 Buff。", "concept")
-        lunch_tags, lunch_duration = render_food_config("lunch", "饭盒配置")
+        
+        # 选择食材
+        l_ing_key = "lunch_select_ing"
+        l_ing_options = list(gamedata.ALL_INGREDIENTS.keys())
+        l_ing_name = st.selectbox("选择饭盒食材", l_ing_options, key=l_ing_key)
+        
+        lunch_ing = gamedata.ALL_INGREDIENTS[l_ing_name]() # 实例化
+        
+        lunch_k, lunch_c, lunch_tags, lunch_duration, lunch_logs = render_food_config(lunch_ing, "lunch", "饭盒配置")
+
+        from ui.components.cooking import render_cooking_result
+        if lunch_k and lunch_c:
+             render_cooking_result(lunch_ing, lunch_k, lunch_c, lunch_tags, lunch_duration, lunch_logs)
 
         # 数据同步：如果是第0回合，强制更新 pending_lunch
         if state.time == 0:
@@ -32,7 +44,20 @@ def render_battle():
 
     with tab_pocket:
         ui_system_msg("💡 战术口袋是你的 **主动手牌**。在战斗 Tab 点击 [战术口袋] 时生效。", "concept")
-        pocket_tags, pocket_duration = render_food_config("pocket", "口袋配置")
+        
+        # 选择食材
+        p_ing_key = "pocket_select_ing"
+        p_ing_options = list(gamedata.ALL_INGREDIENTS.keys())
+        # 默认选中一个如果不为空
+        p_ing_name = st.selectbox("选择战术口袋食材", p_ing_options, key=p_ing_key)
+        
+        pocket_ing = gamedata.ALL_INGREDIENTS[p_ing_name]()
+        
+        pocket_k, pocket_c, pocket_tags, pocket_duration, pocket_logs = render_food_config(pocket_ing, "pocket", "口袋配置")
+
+        from ui.components.cooking import render_cooking_result
+        if pocket_k and pocket_c:
+             render_cooking_result(pocket_ing, pocket_k, pocket_c, pocket_tags, pocket_duration, pocket_logs)
 
     # --- 2. 渲染战斗主界面 ---
     with tab_battle:
