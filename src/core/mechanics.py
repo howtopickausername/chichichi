@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 
 from core.gamedata import Ingredient, IngredientTag, KnifeTech, CookTech
+from core.signals import Signal
 
 
 @dataclass
@@ -116,8 +117,43 @@ def process_ingredient(ingredient: Ingredient, knife_tech: KnifeTech, cook_tech:
 @dataclass
 class Buff:
     name: str
-    duration: int
     tag_data: object # 关联的Tag数据
+    
+    # [Signal System] 绝对时间轴支持
+    start_time: int   # Buff 生效的绝对时刻
+    duration: int     # 总持续时间
+    
+    @property
+    def end_time(self):
+        return self.start_time + self.duration
+    
+    def get_remaining(self, current_time: int) -> int:
+        return max(0, self.end_time - current_time)
+
+    # 为了兼容旧 UI 代码 (battle.py 可能会读取 b.duration 显示剩余时间)
+    # 我们暂时不修改 duration 字段的含义(仍为总时长)，但 UI 可能需要更新以显示剩余时间
+    # 这里不做额外 hack，依靠 UI 读取 duration 属性。
+    
+    # --- 信号生成器 ---
+    
+    def get_defense_signal(self) -> Signal:
+        """生成防御信号分量"""
+        val = self.tag_data.defense_mod
+        if val <= 0: return Signal.zero()
+        # 矩形波：在 [start, end) 区间内生效
+        return Signal.rect(self.start_time, self.duration, val, f"{self.name}(Def)")
+
+    def get_attack_signal(self) -> Signal:
+        """生成攻击信号分量"""
+        val = self.tag_data.attack_mod
+        if val == 0: return Signal.zero()
+        return Signal.rect(self.start_time, self.duration, val, f"{self.name}(Atk)")
+        
+    def get_dot_signal(self) -> Signal:
+        """生成 DoT 信号分量 (正数=扣血, 负数=回血)"""
+        val = self.tag_data.dot_damage
+        if val == 0: return Signal.zero()
+        return Signal.rect(self.start_time, self.duration, val, f"{self.name}(DoT)")
 
 @dataclass
 class BattleState:
@@ -162,123 +198,142 @@ def get_boss_intent(t: int) -> str:
 
 # --- 3. 战斗逻辑 (Logic) ---
 
-def eat_food(state: BattleState, tags: List[IngredientTag], duration: int, source_name: str):
-    """吃下食物的通用逻辑"""
+def _eat_food(state: BattleState, tags: List[IngredientTag], duration: int, source_name: str, current_time: int):
+    """
+    [Internal] 吃下食物的处理逻辑
+    包含：产生日志、实例化 Buff 并标记绝对时间
+    """
     if not tags:
         state.log(f"😶 {source_name} 居然是空的！")
         return
 
     state.log(f"😋 摄入 [{source_name}]")
     for itag in tags:
-        # 创建 Buff
-        buff = Buff(name=itag.tag.name, duration=duration, tag_data=itag.tag)
+        # Timestamping: 立即锁定 Buff 的绝对生命周期
+        buff = Buff(
+            name=itag.tag.name, 
+            tag_data=itag.tag,
+            start_time=current_time,
+            duration=duration
+        )
         state.active_buffs.append(buff)
         state.log(f"  -> 获得: {itag.tag.name} ({duration}s)")
 
 
 def next_turn(state: BattleState, pocket_food: tuple = None):
     """
-    推演下一秒的战斗状态。
-    pocket_food: (tags, duration) 元组，如果本回合吃了战术口袋
+    推演下一秒的战斗状态 (Signal Architecture)
+    Pipeline: Input -> Aggregation -> Resolution -> Integration
     """
+    # 0. 推进时间 (Time travels forward)
     state.time += 1
+    t = state.time
     
-    # --- 新增逻辑: 第1回合自动吃餐盒 ---
+    # --- Step 0: 事件输入 (Input / Impulse) ---
+    
+    # 0.1 自动午餐 (Delayed Action triggered at t=1)
     if state.time == 1 and state.pending_lunch:
         tags, duration = state.pending_lunch
         if tags:
-             eat_food(state, tags, duration, "随身餐盒 (自动)")
-        state.pending_lunch = None # 吃完清空
+             _eat_food(state, tags, duration, "随身餐盒 (自动)", t)
+        state.pending_lunch = None
 
-    # --- A. 玩家操作结算 (吃战术口袋) ---
+    # 0.2 玩家战术口袋 (Player Action Impulse)
     if pocket_food:
         tags, duration = pocket_food
-        eat_food(state, tags, duration, "战术口袋")
+        _eat_food(state, tags, duration, "战术口袋", t)
 
-    # --- B. Buff 结算 ---
-    # 计算当前属性总和
-    current_defense = 0.0
-    current_attack = 10 # 玩家基础攻击力
-    current_dot = 0
+    # --- Step 1: 信号聚合 (Aggregation) ---
+    # 计算 Layer 1 & 2 信号值 (Defense, Attack, DoT)
     
-    active_buffs_next = []
-    current_names = []
+    # 1.1 维护 Buff 列表 (清理已完全过期的)
+    # 虽然 Signal 算子支持过期求值，但清理列表可优化性能和 UI 显示
+    state.active_buffs = [b for b in state.active_buffs if t < b.end_time]
     
+    # 1.2 构建全局信号 (Signal Composition)
+    # 基础属性
+    sig_defense = Signal.constant(0.0, "BaseDef")
+    sig_attack = Signal.constant(10.0, "BaseAtk")
+    sig_dot = Signal.zero()
+    
+    # 遍历 Buffs 叠加信号
+    # Defense, Attack, DoT 全部采用 SUM 逻辑
     for buff in state.active_buffs:
-        t = buff.tag_data
-        current_names.append(t.name)
-        
-        # 1. 防御修正 (取最大值)
-        if t.defense_mod > current_defense:
-            current_defense = t.defense_mod
-        
-        # 2. 攻击修正 (累加)
-        current_attack += t.attack_mod
-
-        # 3. DOT 伤害 (正数扣血，负数回血)
-        current_dot += t.dot_damage
-        
-        # 维护 Buff 时间
-        buff.duration -= 1
-        if buff.duration > 0:
-            active_buffs_next.append(buff)
-        else:
-            state.log(f"效果结束: {buff.name}")
-            
-    state.active_buffs = active_buffs_next
+        sig_defense = sig_defense + buff.get_defense_signal()
+        sig_attack = sig_attack + buff.get_attack_signal()
+        sig_dot = sig_dot + buff.get_dot_signal()
     
-    # 结算 DOT
-    if current_dot != 0:
-        if current_dot > 0:
-            dmg = current_dot
-            state.player_hp -= dmg
-            state.log(f"受到持续伤害(毒/血): -{dmg}")
+    # 1.3 采样 (Evaluation at t)
+    # 获取这一秒的瞬时状态值
+    val_defense = sig_defense.at(t)
+    val_attack = sig_attack.at(t)
+    val_dot = sig_dot.at(t)
+    
+    # --- Step 2: 结算 (Resolution) ---
+    # 计算 Impulse 对 State 的影响
+    
+    # 2.1 Boss AI Impulse
+    boss_cycle = t % BOSS_CYCLE
+    damage_impulse = 0
+    boss_log_prefix = ""
+
+    if boss_cycle == BOSS_PHASE_ATTACK:
+        damage_impulse = 99
+        state.boss_status = "攻击后摇"
+        boss_log_prefix = f"☄️ 核爆落下！基础伤害 {damage_impulse}"
+    elif BOSS_PHASE_CHARGE <= boss_cycle < BOSS_PHASE_ATTACK:
+        state.boss_status = "⚠️蓄力(核爆)"
+        state.log("BOSS 开始蓄力！屏幕泛红！")
+    elif boss_cycle == BOSS_PHASE_ATTACK + 1:
+        state.boss_status = "发呆"
+    else:
+        # 普攻
+        if not (BOSS_PHASE_CHARGE <= boss_cycle <= BOSS_PHASE_ATTACK):
+             state.boss_status = "攻击"
+             damage_impulse = 5
+             boss_log_prefix = f"👊 普攻 -> 玩家"
+
+    # 2.2 伤害调制 (Modulation)
+    # FinalDamage = Impulse * (1 - DefenseSignal)
+    final_damage = 0
+    if damage_impulse > 0:
+        # Cap defense at 100%
+        defense_factor = min(1.0, val_defense)
+        final_damage = int(damage_impulse * (1.0 - defense_factor))
+        
+        # 详细日志
+        log_msg = f"{boss_log_prefix}"
+        if defense_factor > 0:
+            log_msg += f" (减伤 {int(defense_factor*100)}%)"
+            # TODO: 如果需要，可以调用 sig_defense.explain(t) 打印防御来源
+        log_msg += f" -> -{final_damage} HP"
+        state.log(log_msg)
+
+    # 2.3 玩家攻击 Impulse
+    if val_attack > 0:
+        actual_atk = int(val_attack)
+        state.boss_hp -= actual_atk
+        state.log(f"⚔️ 玩家攻击 -> BOSS: -{actual_atk} (剩余HP: {state.boss_hp})")
+
+
+    # --- Step 3: 积分与更新 (Integration) ---
+    # Update Stocks (HP)
+    
+    # 3.1 应用伤害
+    state.player_hp -= final_damage
+    
+    # 3.2 应用 DoT (Net Flow)
+    if val_dot != 0:
+        flow = int(val_dot)
+        if flow > 0:
+            state.player_hp -= flow
+            state.log(f"受到持续伤害: -{flow}")
         else:
-            heal = abs(current_dot)
+            heal = abs(flow)
             state.player_hp = min(state.player_max_hp, state.player_hp + heal)
             state.log(f"生命恢复: +{heal}")
 
-    # --- C. 双方交战 (互殴) ---
-    
-    # 1. 玩家攻击 BOSS
-    if current_attack > 0:
-        state.boss_hp -= current_attack
-        state.log(f"⚔️ 玩家攻击 -> BOSS: -{current_attack} (剩余HP: {state.boss_hp})")
-
-    # --- D. Boss AI ---
-    # 脚本：每 10 秒尝试核爆
-    cycle_time = state.time % BOSS_CYCLE
-    
-    if cycle_time == BOSS_PHASE_CHARGE:
-        state.boss_status = "⚠️蓄力(核爆)"
-        state.log("BOSS 开始蓄力！屏幕泛红！")
-    elif cycle_time == BOSS_PHASE_ATTACK:
-        # 核爆结算 (大招)
-        raw_damage = 99
-        actual_damage = int(raw_damage * (1.0 - current_defense))
-        
-        state.log(f"☄️ 核爆落下！基础伤害 {raw_damage}")
-        if current_defense > 0:
-             state.log(f"  -> 减伤生效: -{int(current_defense*100)}%")
-        
-        state.player_hp -= actual_damage
-        state.log(f"  -> 玩家受到伤害: {actual_damage}")
-        state.boss_status = "攻击后摇"
-
-    elif cycle_time == BOSS_PHASE_ATTACK + 1:
-        state.boss_status = "发呆"
-    else:
-        # 非蓄力期间，BOSS 进行普攻
-        if not (BOSS_PHASE_CHARGE <= cycle_time <= BOSS_PHASE_ATTACK):
-             state.boss_status = "攻击"
-             raw_damage = 5 # BOSS 基础平A
-             
-             # 普攻也会被防御减免
-             actual_damage = int(raw_damage * (1.0 - current_defense))
-             state.player_hp -= actual_damage
-             state.log(f"👊 普攻 -> 玩家: -{actual_damage}")
-
-    # 死亡判定
+    # 3.3 死亡判定
     if state.player_hp <= 0:
         state.player_hp = 0
         state.is_game_over = True
