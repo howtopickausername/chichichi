@@ -80,7 +80,8 @@ def render_battle():
 
         # Buff
         if state.active_buffs:
-            buff_texts = [f"`{b.name}({b.duration}s)`" for b in state.active_buffs]
+            # 信号系统更新：使用 get_remaining 计算剩余时间
+            buff_texts = [f"`{b.name}({b.get_remaining(state.time)}s)`" for b in state.active_buffs]
             st.markdown(" ".join(buff_texts))
         else:
             ui_system_msg("No Active Buffs", "concept")

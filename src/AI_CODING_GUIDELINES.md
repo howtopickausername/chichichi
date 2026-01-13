@@ -1,42 +1,32 @@
-# 🍲 锅不能停 (ChiChiChi Rebuild) - AI 代码生成指南
+# AI Coding Guidelines & Best Practices
 
-本文档用于指导 AI Assistant 在在此项目中生成代码、添加功能和修改逻辑。请严格遵循以下架构原则和开发规范。
+本文档记录了《锅不能停》项目中的核心开发规范，特别是针对核心逻辑层的特殊架构要求。
 
-## 1. 项目概览
+## 1. 战斗逻辑：信号系统 (Signal System)
 
-本项目是一个基于 **Streamlit** 的文字冒险/Roguelike 游戏 MVP。
-架构设计遵循 **逻辑与表现分离** 的原则，并借鉴了 **Polity** 的设计思想（状态驱动、剧本化流程）。
+本项目采用了基于 **信号处理 (Signal Processing)** 的战斗架构。
 
-核心技术栈：
-- **UI/Framework**: `Streamlit`
-- **Logic/State**: `Python Dataclasses`, `st.session_state`
-- **Flow Control**: Centralized `GameFlow` Director
+### A. 核心思维
+*   **$f(t)$ 而非 $Value$**: 任何战斗属性（攻击、防御、DoT）本质上都是随时间变化的函数。
+*   **绝对时间轴 (Absolute Time)**: 游戏使用全局唯一的 `state.time` (ticks)。
+    *   **禁止**在 State 中存储“剩余回合数”并手动递减。
+    *   **必须**在对象创建时记录 `start_time` 和 `duration`。
+    *   判断过期使用 `current_time >= start + duration`。
 
----
+### B. 安全规则 (Safety)
+*   **禁止同帧循环 (No Loops within Tick)**:
+    *   计算流程必须单向：`Input -> Aggregation -> Resolution -> Integration`。
+    *   严禁 Resolution 层（结算伤害）反过来修改 Aggregation 层（Buff状态）。
+*   **延迟反馈 (Delayed Feedback)**:
+    *   如果需要“受伤触发反击”，必须生成一个**下一回合 ($t+1$)** 执行的 Pending Event。
 
-## 2. 目录结构与职责 (Directory Structure)
+### C. 代码风格
+*   核心逻辑 (`core/`) 严禁导入 `streamlit` 或 `ui/` 模块。
+*   使用 `Signal` 类提供的算子 (`rect`, `decay`) 来描述 Buff 行为，而不是写死 `if/else`。
 
-AI 在生成代码时，必须将文件放置在正确的目录下：
-
-*   **`src/content/` (内容层)**
-    *   **职责**: 存放游戏剧本、对话文本、物品定义、事件脚本。
-    *   **AI 行为**: 生成新的剧情或物品时，应优先修改此处。这里**不应包含 UI渲染代码**（如 `st.write`），而应通过 Context 协议抽象交互。
-    *   *Example*: `intro_scripts.py`, `camp_scripts.py`
-
-*   **`src/core/` (核心层)**
-    *   **职责**: 存放纯 Python 逻辑、数据模型、状态机、枚举。
-    *   **规则**: **严禁**在此目录下导入 `streamlit` (除 `flow.py` 外) 或编写 UI 代码。保持逻辑纯净，便于单元测试。
-    *   *Example*: `mechanics.py` (战斗逻辑), `gamedata.py` (数据定义), `flow.py` (全局流程)
-
-*   **`src/ui/` (表现层)**
-    *   **职责**: 负责将 `core` 中的状态渲染为 Streamlit 组件。
-    *   **`ui/pages/`**: 全屏页面逻辑 (e.g. `battle.py`, `camp.py`)。
-    *   **`ui/components/`**: 可复用的 UI 组件 (e.g. `hud.py`, `cooking.py`)。
-    *   *Example*: `render_battle()`, `render_ingredient_card()`
-
-*   **`src/app.py` (入口)**
-    *   **职责**: 应用程序入口，负责 Session 初始化、全局路由分发。
-    *   **规则**: 保持精简，只做路由，不写具体逻辑。
+## 2. UI 开发
+*   UI 层只负责渲染 `State` 快照。
+*   显示 Buff 剩余时间时，使用 `buff.get_remaining(state.time)` 计算。
 
 ---
 

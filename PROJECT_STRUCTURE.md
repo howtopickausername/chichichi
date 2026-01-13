@@ -14,7 +14,8 @@ f:\idea
 │   ├── app.py                      # [入口] 程序主入口，负责页面调度和 Session 初始化
 │   │
 │   ├── core/                       # [核心] 纯逻辑与数据层 (不含 UI 代码)
-│   │   ├── mechanics.py            # [逻辑] 游戏机制 (战斗循环、伤害计算、烹饪算法)
+│   │   ├── mechanics.py            # [逻辑] 游戏机制 (战斗Pipeline: 基于Signal)
+│   │   ├── signals.py              # [系统] 信号系统核心类与算子库 (Signal, Operators)
 │   │   ├── gamedata.py             # [数据] 静态游戏数据 (食材定义、Tag 定义)
 │   │   └── enums.py                # [定义] 核心枚举类型 (GamePage)
 │   │
