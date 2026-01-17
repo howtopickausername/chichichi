@@ -25,13 +25,15 @@ class CardView:
     id: str
     name: str
     icon: str
-    description: str
+    description: str  # Assuming this acts as Flavor Text now
     cost: int
+    cost_text: str  # New: e.g. "⚡2"
     card_type_name: str
-    stats_text: str = ""  # e.g. "⚔️ 10 | 🛡️ 5" or "Draw 2"
+    stats_text: str = ""  # Functional description/Stats
     tags: List[CardTagView] = None
-    border_color: str = "rgba(255, 255, 255, 0.2)"  # Default border
-    bg_color: str = "rgba(30, 30, 35, 0.95)"  # Default bg
+    border_color: str = "rgba(255, 255, 255, 0.2)"
+    bg_color: str = "rgba(30, 30, 35, 0.95)"
+    header_color: str = "#333"  # New: Header background color
 
 
 # --- 2. Helper Functions ---
@@ -68,43 +70,59 @@ def _create_tag_view(tag: Tag) -> CardTagView:
 def _card_to_view(card: Card) -> CardView:
     """Factory to convert any Card subclass into a unified View Model"""
 
+    # Base cost text logic
+    cost_str = f"⚡{card.cost}"
+
     view = CardView(
         id=card.id,
         name=card.name,
         icon=card.icon,
         description=card.description,
         cost=card.cost,
+        cost_text=cost_str,
         card_type_name="",
-        tags=[]
+        tags=[],
+        header_color="#444" # Fallback
     )
 
     if isinstance(card, IngredientCard):
         view.card_type_name = txt.TYPE_INGREDIENT
         view.border_color = "rgba(255, 255, 255, 0.3)"
+        view.header_color = "#3a5a40"  # Organic Green
 
-        # Stats Logic
+        # Stats Logic (Base stats)
         stats_parts = []
         if card.base_damage > 0: stats_parts.append(f"⚔️ {card.base_damage}")
         if card.base_block > 0: stats_parts.append(f"🛡️ {card.base_block}")
-        view.stats_text = " | ".join(stats_parts)
+        view.stats_text = "   ".join(stats_parts)
 
         # Tags Logic
         view.tags = [_create_tag_view(t) for t in card.tags]
+        
+        # Consistent Cost for Ingredients (often 1 or specific)
+        # Inherits base cost_str logic
 
     elif isinstance(card, TechCard):
         view.card_type_name = txt.TYPE_TECHNIQUE
-        view.border_color = "#4ade80"  # Green for Tech
+        view.border_color = "#ef4444"  # Red
+        view.header_color = "#991b1b"  # Deep Red/Metal
 
-        # Customize Desc if empty
-        if not view.description:
-            view.description = f"Modifier: {card.modifier.name}"
-
-        # Tech has no direct stats usually, maybe cost is enough
-        view.stats_text = f"{txt.UI_COST_ENERGY}: {card.cost}"
+        # Logic: Extract stats from modifier
+        stats = []
+        mod = card.modifier
+        if mod.damage_multiplier != 1.0:
+            stats.append(f"⚔️ x{mod.damage_multiplier}")
+        if mod.block_multiplier != 1.0:
+            stats.append(f"🛡️ x{mod.block_multiplier}")
+        if mod.remove_negative_tags:
+            stats.append("Purify")
+            
+        view.stats_text = " | ".join(stats) if stats else "Utility"
 
     elif isinstance(card, ActionCard):
         view.card_type_name = txt.TYPE_ACTION
-        view.border_color = "#60a5fa"  # Blue for Action
+        view.border_color = "#3b82f6"  # Blue
+        view.header_color = "#1e3a8a"  # Dark Blue
 
         # Stats Logic for Actions (Draw/Energy)
         parts = []
@@ -148,46 +166,55 @@ def get_card_html(card: Card) -> str:
         badges = "".join([_render_tag_badge(t) for t in view.tags])
         tags_html = clean_html(f"""
             <div class="tag-section">
-                <div class="tag-row">
-                    {badges}
-                </div>
+                {badges}
             </div>
         """)
 
-    # Dynamic Border Style
-    card_style = f"border: 1px solid {view.border_color};"
-
-    # HTML Structure (Matches .ing-card in CSS)
-    # Added min-height to ensure alignment
+    # Dynamic Styles
+    card_border = f"border: 2px solid {view.border_color};"
+    header_bg = f"background: {view.header_color};"
+    
+    # HTML Structure
     html = clean_html(f"""
-    <div class="ing-card" style="{card_style} min-height: 250px; position: relative;">
-        <!-- Header -->
-        <div class="ing-header">
-            <div class="ing-emoji">{view.icon}</div>
-            <div class="ing-title-area">
-                <div class="ing-name">{view.name}</div>
-                <div class="ing-desc">{view.description}</div>
-                <div class="ing-stats" style="color: #ddd; font-weight: bold; margin-top: 4px;">
-                   {view.stats_text}
-                </div>
+    <div class="ing-card" style="{card_border} min-height: 280px; display: flex; flex-direction: column; overflow: hidden; background: #222;">
+        
+        <!-- Header: Name + Cost -->
+        <div class="card-header" style="{header_bg} padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; color: white;">
+            <div style="font-weight: bold; font-size: 1.1em; display: flex; align-items: center; gap: 6px;">
+                 <span>{view.icon}</span>
+                 <span>{view.name}</span>
+            </div>
+            <div style="font-family: monospace; font-size: 1.2em; font-weight: bold; background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">
+                {view.cost_text}
             </div>
         </div>
         
-        <!-- Body (Tags) -->
-        <div class="ing-body">
+        <!-- Body: Flavor + Tags -->
+        <div class="card-body" style="padding: 10px; flex-grow: 1; display: flex; flex-direction: column; gap: 10px;">
+            
+            <!-- Flavor Text -->
+            <div style="font-size: 0.85em; color: #aaa; font-style: italic; min-height: 40px;">
+                {view.description}
+            </div>
+            
+            <!-- Functional Area Divider -->
+            <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 2px 0;"></div>
+            
+            <!-- Stats / Effects -->
+            <div class="stats-box" style="font-weight: bold; color: #fff; font-size: 0.95em;">
+                {view.stats_text}
+            </div>
+            
+            <!-- Tags (Ingredients only usually) -->
             {tags_html}
+            
         </div>
         
-        <!-- Footer / Type Label -->
-        <div style="
-            position: absolute; 
-            bottom: 8px; 
-            right: 12px; 
-            font-size: 0.7em; 
-            opacity: 0.5; 
-            text-transform: uppercase;">
+        <!-- Footer: Type -->
+        <div style="padding: 4px 10px; background: rgba(0,0,0,0.2); font-size: 0.75em; text-align: right; color: rgba(255,255,255,0.5); text-transform: uppercase;">
             {view.card_type_name}
         </div>
+        
     </div>
     """)
     return html
