@@ -92,7 +92,7 @@ def _card_to_view(card: Card) -> CardView:
         cost_text=cost_str,
         card_type_name=type_name,
         tags=[],
-        header_color="#444" # Fallback
+        header_color="#444"  # Fallback
     )
 
     if isinstance(card, IngredientCard):
@@ -107,7 +107,7 @@ def _card_to_view(card: Card) -> CardView:
 
         # Tags Logic
         view.tags = [_create_tag_view(t) for t in card.tags]
-        
+
         # Consistent Cost for Ingredients (often 1 or specific)
         # Inherits base cost_str logic
 
@@ -125,7 +125,7 @@ def _card_to_view(card: Card) -> CardView:
             stats.append(f"🛡️ x{mod.block_multiplier}")
         if mod.remove_negative_tags:
             stats.append("Purify")
-            
+
         view.stats_text = " | ".join(stats) if stats else "Utility"
 
     elif isinstance(card, ActionCard):
@@ -182,7 +182,7 @@ def get_card_html(card: Card) -> str:
     # Dynamic Styles
     card_border = f"border: 2px solid {view.border_color};"
     header_bg = f"background: {view.header_color};"
-    
+
     # HTML Structure
     html = clean_html(f"""
     <div class="ing-card" style="{card_border} min-height: 260px; display: flex; flex-direction: column; overflow: hidden; background: #222;">
