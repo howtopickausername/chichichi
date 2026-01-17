@@ -6,6 +6,8 @@ from core.flow import GameFlow
 from core.mechanics import BattleState
 from ui.components.common import ui_system_msg
 from ui.components.card_ui import render_card
+from ui.components.hud import render_boss_hud, render_player_hud
+import core.text_resource as txt
 
 
 def render_battle():
@@ -33,23 +35,8 @@ def render_battle():
     # 3. 布局：分为 Top(Boss), Middle(Pot), Bottom(Player)
     
     # --- TOP: BOSS AREA ---
-    with st.container():
-        c1, c2 = st.columns([1, 3])
-        with c1:
-            st.image("https://api.dicebear.com/9.x/bottts-neutral/svg?seed=Boss", width=100)
-        
-        with c2:
-            st.subheader(f"BOSS (HP: {state.boss_hp}/{state.boss_max_hp})")
-            
-            # HP Bar
-            boss_pct = max(0.0, min(1.0, state.boss_hp / state.boss_max_hp))
-            st.progress(boss_pct)
-            
-            # Intent Display
-            intent_icon = "⚔️" if state.boss_next_damage > 0 else "💤"
-            dmg_text = f"{state.boss_next_damage} DMG" if state.boss_next_damage > 0 else "Prepare"
-            st.info(f"**Intent**: {intent_icon} {state.boss_intent} ({dmg_text})")
-            
+    render_boss_hud(state)
+
     st.divider()
 
     # --- MIDDLE: THE POT (Modifiers) ---
@@ -68,19 +55,9 @@ def render_battle():
     st.divider()
 
     # --- BOTTOM: PLAYER AREA ---
-    with st.container():
-        # Player Stats
-        p_c1, p_c2, p_c3 = st.columns(3)
-        with p_c1:
-            st.metric("❤️ HP", f"{state.player_hp}/{state.player_max_hp}")
-        with p_c2:
-            st.metric("🛡️ Block", f"{state.player_block}")
-        with p_c3:
-            # Energy Visualization
-            e_str = "🔵" * state.energy + "⚪" * (state.max_energy - state.energy)
-            st.metric("⚡ Energy", f"{state.energy}/{state.max_energy}", delta=None)
-            st.caption(e_str)
+    render_player_hud(state)
 
+    with st.container():
         st.markdown("#### 🃏 Hand")
         
         if not state.hand:
@@ -105,10 +82,10 @@ def render_battle():
     # --- FOOTER: CONTROLS & LOGS ---
     f_c1, f_c2 = st.columns([1, 3])
     with f_c1:
-        st.write(f"📚 Deck: {len(state.draw_pile)}")
-        st.write(f"🗑️ Discard: {len(state.discard_pile)}")
+        st.write(f"📚 {txt.UI_DECK}: {len(state.draw_pile)}")
+        st.write(f"🗑️ {txt.UI_DISCARD}: {len(state.discard_pile)}")
         
-        if st.button("End Turn ⏳", type="primary", use_container_width=True):
+        if st.button(f"{txt.UI_TURN_END} ⏳", type="primary", use_container_width=True):
             mechanics.end_turn(state)
             st.rerun()
             

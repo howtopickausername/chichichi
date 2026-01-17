@@ -11,3 +11,20 @@ COOK_SALAD = "凉拌（极致）"
 STATUS_STONE = "[石化]"
 STATUS_POISON = "[剧毒]"
 STATUS_CORRUPT = "[腐败]"
+
+# UI Terminology (Combat)
+UI_HP = "生命值"
+UI_BLOCK = "护甲"
+UI_ENERGY = "能量"
+UI_DECK = "牌库"
+UI_DISCARD = "弃牌堆"
+UI_BOSS_INTENT = "意图"
+UI_TURN_END = "结束回合"
+UI_PLAY = "出牌"
+UI_COST_ENERGY = "能量"
+UI_NOT_ENOUGH_ENERGY = "能量不足"
+
+# Card Types
+TYPE_INGREDIENT = "食材"
+TYPE_TECHNIQUE = "技法"
+TYPE_ACTION = "行动"

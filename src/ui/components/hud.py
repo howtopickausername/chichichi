@@ -1,11 +1,161 @@
 import random
+import re
+from textwrap import dedent
 
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from ui.components.common import ui_system_msg
+import core.text_resource as txt
+from core.mechanics import BattleState
+from ui.components.common import clean_html
 
+def _render_stat_box(label: str, value: str, icon: str, color: str = "#fff"):
+    """Inside helper for stats"""
+    html = f"""
+        <div style="
+            background: rgba(0,0,0,0.4); 
+            border: 1px solid rgba(255,255,255,0.1); 
+            padding: 8px 12px; 
+            border-radius: 6px; 
+            text-align: center;
+            min-width: 80px;
+        ">
+            <div style="font-size: 0.8em; color: #aaa; margin-bottom: 2px;">{label}</div>
+            <div style="font-size: 1.2em; font-weight: bold; color: {color};">
+                {icon} {value}
+            </div>
+        </div>
+    """
+    st.markdown(clean_html(html), unsafe_allow_html=True)
+
+def render_boss_hud(state: BattleState):
+    """
+    渲染 Boss 区域 HUD (顶部)
+    """
+    # Boss Container with background
+    with st.container():
+        # Using a custom HTML block for better control over the "Overlay" feel
+        title_html = f"""
+        <div style="
+            background: linear-gradient(90deg, rgba(50,20,20,0.8) 0%, rgba(20,20,20,0.8) 100%);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(200, 50, 50, 0.3);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        ">
+            <!-- Avatar Placeholder (Left) -->
+            <div style="font-size: 3rem; background: rgba(0,0,0,0.3); border-radius: 50%; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 2px solid #8b0000;">
+                😈
+            </div>
+            
+            <!-- Info (Right) -->
+            <div style="flex: 1;">
+                <div style="font-size: 1.4em; font-weight: bold; color: #ffcccc; margin-bottom: 8px;">
+                    BOSS
+                </div>
+                
+                <!-- Stats Row -->
+                <div style="display: flex; gap: 16px; align-items: center;">
+                     <span style="font-weight: bold; color: #ff6b6b;">{txt.UI_HP} {state.boss_hp} / {state.boss_max_hp}</span>
+                </div>
+            </div>
+            
+            <!-- Intent (Far Right) -->
+            <div style="
+                background: rgba(0,0,0,0.6); 
+                padding: 8px 16px; 
+                border-radius: 8px; 
+                text-align: right;
+                border-left: 3px solid #ff6b6b;
+            ">
+                <div style="font-size: 0.8em; color: #ffaaaa; text-transform: uppercase;">{txt.UI_BOSS_INTENT}</div>
+                <div style="font-weight: bold; font-size: 1.1em; color: white;">
+                    {state.boss_intent}
+                </div>
+                <div style="font-size: 0.9em; color: #ff6b6b;">
+                    {f"⚔️ {state.boss_next_damage}" if state.boss_next_damage > 0 else "💤"}
+                </div>
+            </div>
+        </div>
+        """
+        st.markdown(clean_html(title_html), unsafe_allow_html=True)
+        
+        # Progress Bar (Streamlit native is fine, but customized color would be better via theme)
+        # Using st.progress is easier for now
+        boss_pct = max(0.0, min(1.0, state.boss_hp / state.boss_max_hp))
+        st.progress(boss_pct)
+
+
+def render_player_hud(state: BattleState):
+    """
+    渲染玩家区域 Stats (底部)
+    """
+    st.markdown("---") # Divider
+    
+    # 3-Column Layout using custom styled boxes
+    c1, c2, c3 = st.columns(3)
+    
+    with c1:
+        _render_stat_box(txt.UI_HP, f"{state.player_hp}/{state.player_max_hp}", "❤️", "#ff6b6b")
+        
+    with c2:
+        _render_stat_box(txt.UI_BLOCK, f"{state.player_block}", "🛡️", "#4ade80")
+        
+    with c3:
+        current_energy = f"{state.energy}/{state.max_energy}"
+        # Visual dots for energy
+        dots = "🔵" * state.energy + "⚪" * (state.max_energy - state.energy)
+        _render_stat_box(txt.UI_ENERGY, f"{state.energy} ({dots})", "⚡", "#60a5fa")
+
+def render(character_data=None):
+    # 如果外部没有传入数据，则使用内部的 session_state 管理测试数据
+    if character_data is None:
+        if 'hud_test_data' not in st.session_state:
+            st.session_state.hud_test_data = {
+                "name": "Stormsword",
+                "class": "Shooter",
+                "level": 8,
+                "stats": {
+                    "物防": 90,
+                    "物攻": 80,
+                    "法防": 60,
+                    "法攻": 40
+                },
+                "skills": ["燃烧", "地狱火", "贪婪"]
+            }
+        
+        current_data = st.session_state.hud_test_data
+        
+        # 添加控制按钮
+        if st.button("🎲 随机更新属性 (Test)", key="btn_update_hud"):
+            current_data["stats"]["物防"] = random.randint(20, 120)
+            current_data["stats"]["物攻"] = random.randint(20, 120)
+            current_data["stats"]["法防"] = random.randint(20, 100)
+            current_data["stats"]["法攻"] = random.randint(20, 100)
+            current_data["level"] = random.randint(1, 99)
+            st.rerun()
+            
+        character_data = current_data
+    
+    col1, col2 = st.columns([1, 1.5])
+    
+    with col1:
+        st.markdown(f"### {character_data['name']}")
+        ui_system_msg(character_data['class'], "concept")
+        # 这里可以用 st.image 放一个角色图，如果没有就放个占位
+        st.image("https://youke3.picui.cn/s1/2026/01/10/6961d6f2a93f9.png", caption="Stormsword")
+        
+    with col2:
+        fig = create_character_hud_fig(character_data)
+        # 使用动态key保证刷新，虽然st.plotly_chart通常能检测到fig变化，但显式key更稳健
+        st.plotly_chart(fig, width="stretch", config={'staticPlot': True}, key=f"hud_chart_{character_data['stats']['物攻']}")
+        
+    render_boss_hud(BattleState())
+    render_player_hud(BattleState())
 
 def create_character_hud_fig(character_data):
     """
@@ -111,46 +261,3 @@ def create_character_hud_fig(character_data):
     )
 
     return fig
-
-def render(character_data=None):
-    # 如果外部没有传入数据，则使用内部的 session_state 管理测试数据
-    if character_data is None:
-        if 'hud_test_data' not in st.session_state:
-            st.session_state.hud_test_data = {
-                "name": "Stormsword",
-                "class": "Shooter",
-                "level": 8,
-                "stats": {
-                    "物防": 90,
-                    "物攻": 80,
-                    "法防": 60,
-                    "法攻": 40
-                },
-                "skills": ["燃烧", "地狱火", "贪婪"]
-            }
-        
-        current_data = st.session_state.hud_test_data
-        
-        # 添加控制按钮
-        if st.button("🎲 随机更新属性 (Test)", key="btn_update_hud"):
-            current_data["stats"]["物防"] = random.randint(20, 120)
-            current_data["stats"]["物攻"] = random.randint(20, 120)
-            current_data["stats"]["法防"] = random.randint(20, 100)
-            current_data["stats"]["法攻"] = random.randint(20, 100)
-            current_data["level"] = random.randint(1, 99)
-            st.rerun()
-            
-        character_data = current_data
-    
-    col1, col2 = st.columns([1, 1.5])
-    
-    with col1:
-        st.markdown(f"### {character_data['name']}")
-        ui_system_msg(character_data['class'], "concept")
-        # 这里可以用 st.image 放一个角色图，如果没有就放个占位
-        st.image("https://youke3.picui.cn/s1/2026/01/10/6961d6f2a93f9.png", caption="Stormsword")
-        
-    with col2:
-        fig = create_character_hud_fig(character_data)
-        # 使用动态key保证刷新，虽然st.plotly_chart通常能检测到fig变化，但显式key更稳健
-        st.plotly_chart(fig, width="stretch", config={'staticPlot': True}, key=f"hud_chart_{character_data['stats']['物攻']}")

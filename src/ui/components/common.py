@@ -1,5 +1,12 @@
 import streamlit as st
 import streamlit.components.v1 as components
+import re
+
+def clean_html(html: str) -> str:
+    """
+    清理多行字符串中的换行和多余空格，防止 Markdown 将其解析为代码块。
+    """
+    return re.sub(r'\s+', ' ', html).strip()
 
 def ui_narrative(text: str):
     """渲染旁白/环境描述"""

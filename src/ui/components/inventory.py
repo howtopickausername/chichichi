@@ -3,13 +3,8 @@ import re
 import streamlit as st
 
 from core.cards import IngredientCard, Tag
+from ui.components.common import clean_html
 
-
-def _clean_html(html: str) -> str:
-    """
-    清理多行字符串中的换行和多余空格，防止 Markdown 将其解析为代码块。
-    """
-    return re.sub(r'\s+', ' ', html).strip()
 
 def _format_tag_desc(text: str, is_negative: bool) -> str:
     """
@@ -58,7 +53,7 @@ def _render_tag_badge(tag: Tag) -> str:
             </div>
         </div>
     """
-    return _clean_html(raw_html)
+    return clean_html(raw_html)
 
 
 def render_ingredient_card(ingredient: IngredientCard):
@@ -84,7 +79,7 @@ def get_ingredient_card_html(ingredient: IngredientCard) -> str:
     visible_html = ""
     if visible_tags:
         badges = "".join([_render_tag_badge(t) for t in visible_tags])
-        visible_html = _clean_html(f"""
+        visible_html = clean_html(f"""
             <div class="tag-section">
                 <span class="tag-group-label">特性</span>
                 <div class="tag-row">
@@ -96,7 +91,7 @@ def get_ingredient_card_html(ingredient: IngredientCard) -> str:
     # 3. 组装卡片 HTML
     main_icon = ingredient.icon
 
-    card_html = _clean_html(f"""
+    card_html = clean_html(f"""
     <div class="ing-card">
         <div class="ing-header">
             <div class="ing-emoji">{main_icon}</div>
