@@ -2,7 +2,7 @@ import re
 
 import streamlit as st
 
-from core.gamedata import Ingredient, IngredientTag
+from core.cards import IngredientCard, Tag
 
 
 def _clean_html(html: str) -> str:
@@ -11,11 +11,11 @@ def _clean_html(html: str) -> str:
     """
     return re.sub(r'\s+', ' ', html).strip()
 
-def _format_tag_desc(text: str, polarity: int) -> str:
+def _format_tag_desc(text: str, is_negative: bool) -> str:
     """
     格式化 Tag 描述文本，自动给数字染色。
     :param text: 原始描述文本 (如 "攻击力 +30%")
-    :param polarity: 1 (正面), -1 (负面)
+    :param is_negative: True (负面), False (正面)
     """
     if not text:
         return ""
@@ -25,7 +25,7 @@ def _format_tag_desc(text: str, polarity: int) -> str:
     pattern = r"([+\-]?\d+(?:\.\d+)?%?)"
     
     # 决定颜色类
-    span_class = "val-pos" if polarity > 0 else "val-neg"
+    span_class = "val-neg" if is_negative else "val-pos"
     
     def replacer(match):
         return f"<span class='{span_class}'>{match.group(1)}</span>"
@@ -33,20 +33,17 @@ def _format_tag_desc(text: str, polarity: int) -> str:
     return re.sub(pattern, replacer, text)
 
 
-def _render_tag_badge(ing_tag: IngredientTag) -> str:
+def _render_tag_badge(tag: Tag) -> str:
     """
     生成单个 Tag 的 HTML (长条形，无需 Tooltip)
     """
-    tag = ing_tag.tag
     
     # 样式类
-    if ing_tag.is_hidden:
-        style_cls = "tag-hidden"
-    else:
-        style_cls = "tag-pos" if tag.polarity > 0 else "tag-neg"
+    # 目前没有 is_hidden 属性，全部默认显示
+    style_cls = "tag-neg" if tag.is_negative else "tag-pos"
     
     # 格式化描述 (数值染色)
-    desc_html = _format_tag_desc(tag.description, tag.polarity)
+    desc_html = _format_tag_desc(tag.description, tag.is_negative)
     
     # 组装长条
     # 结构: [图标+名字]  |  [描述]
@@ -64,21 +61,15 @@ def _render_tag_badge(ing_tag: IngredientTag) -> str:
     return _clean_html(raw_html)
 
 
-def render_ingredient_card(ingredient: Ingredient):
+def render_ingredient_card(ingredient: IngredientCard):
     """
     渲染食材展示卡片
-    :param ingredient: Ingredient 数据对象
+    :param ingredient: IngredientCard 数据对象
     """
     
     # 1. 整理 Tags
-    visible_tags = []
-    hidden_tags = []
-    
-    for t in ingredient.tags:
-        if t.is_hidden:
-            hidden_tags.append(t)
-        else:
-            visible_tags.append(t)
+    # 目前版本暂无 hidden 逻辑
+    visible_tags = ingredient.tags
             
     # 2. 生成 Tags HTML
     visible_html = ""
@@ -86,35 +77,15 @@ def render_ingredient_card(ingredient: Ingredient):
         badges = "".join([_render_tag_badge(t) for t in visible_tags])
         visible_html = _clean_html(f"""
             <div class="tag-section">
-                <span class="tag-group-label">显性特性</span>
+                <span class="tag-group-label">特性</span>
                 <div class="tag-row">
                     {badges}
                 </div>
             </div>
         """)
         
-    hidden_html = ""
-    if hidden_tags:
-        badges = "".join([_render_tag_badge(t) for t in hidden_tags])
-        hidden_html = _clean_html(f"""
-            <div class="tag-section">
-                <span class="tag-group-label">隐性 / 潜在特性</span>
-                <div class="tag-row">
-                    {badges}
-                </div>
-            </div>
-        """)
-
     # 3. 组装卡片 HTML
-    # 注意：Emoji 目前没有 dedicated field, 暂时用 🍖 作为通用图标，
-    # 或者如果 gamedata 里将来有 icon 字段可以使用。
-    # 为了演示，根据名字简单 mock 一个图标
-    icon_map = {
-        "美杜莎蛇肉": "🐍",
-        "史莱姆果冻": "💧",
-        "石化岩鼠": "🐀"
-    }
-    main_icon = icon_map.get(ingredient.name, "🍖")
+    main_icon = ingredient.icon
 
     card_html = _clean_html(f"""
     <div class="ing-card">
@@ -123,11 +94,11 @@ def render_ingredient_card(ingredient: Ingredient):
             <div class="ing-title-area">
                 <div class="ing-name">{ingredient.name}</div>
                 <div class="ing-desc">{ingredient.description}</div>
+                <div class="ing-stats">⚔️ {ingredient.base_damage} | 🛡️ {ingredient.base_block}</div>
             </div>
         </div>
         <div class="ing-body">
             {visible_html}
-            {hidden_html}
         </div>
     </div>
     """)

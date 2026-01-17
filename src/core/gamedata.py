@@ -23,9 +23,41 @@ TAG_PETRIFY = Tag(
     payloads=[EffectPayload(value=99, shape=EffectShape.RECT, duration=2, tag_name="Block")]
 )
 
+TAG_REGEN = Tag(
+    name="回血",
+    icon="❤️",
+    description="持续恢复生命值。",
+    is_negative=False,
+    payloads=[EffectPayload(value=2, shape=EffectShape.RECT, duration=5, tag_name="Regen")]
+)
+
 # --- 2. 卡牌定义工厂 ---
 
 # --- 食材卡 ---
+
+def get_rock_mouse() -> IngredientCard:
+    return IngredientCard(
+        id="ing_rock_mouse",
+        name="石化岩鼠",
+        cost=1,
+        description="虽然硬得能砸核桃，但相信我……那是肉。",
+        icon="🐀",
+        base_damage=10, # 硬，伤害高
+        base_block=10,  # 硬，防御高
+        tags=[TAG_POISON, TAG_PETRIFY]
+    )
+
+def get_moldy_ration() -> IngredientCard:
+    return IngredientCard(
+        id="ing_moldy_ration",
+        name="发霉的口粮",
+        cost=1,
+        description="虽然它很难吃，但能让你多活几分钟。",
+        icon="🍞",
+        base_damage=1,
+        base_block=2,
+        tags=[TAG_REGEN]
+    )
 
 def get_snake_meat() -> IngredientCard:
     return IngredientCard(

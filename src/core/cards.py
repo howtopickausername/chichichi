@@ -70,7 +70,7 @@ class IngredientCard(Card):
 @dataclass
 class TechModifier:
     """技法卡产生的修饰效果"""
-    name: str
+    name: str = ""
     # 简单的数值乘区
     damage_multiplier: float = 1.0
     block_multiplier: float = 1.0
