@@ -1,36 +1,38 @@
-# UI Architecture (`src/ui`)
+# UI 架构 (`src/ui`)
 
-This directory handles all **Streamlit** interactions and rendering.
-**Role**: View Layer (MVC). Reads `st.session_state`, calls `core` logic, updates `st.session_state`.
+> **用户体验挑战**：“在即时世界中管理状态。”
 
-## 1. Page Structure (`pages/`)
-Each file (e.g., `battle.py`, `camp.py`) corresponds to a `GamePage` enum state.
+此目录处理所有 **Streamlit** 交互和渲染。
+**角色**：视图层 (MVC)。读取 `st.session_state`，调用 `core` 逻辑，更新 `st.session_state`。
 
-*   **Pattern**:
-    ```python
-    def render_page():
-        # 1. Read State
-        state = st.session_state.battle_state
-        
-        # 2. Render Components
-        render_hud(state)
-        
-        # 3. Handle Input
-        if st.button("Attack"):
-            # 4. Call Core Logic & Rerun
-            state.apply_damage(...)
-            st.rerun()
-    ```
+---
 
-## 2. Components (`components/`)
-Reusable UI blocks. 
-*   `ui_system_msg(msg, type)`: Standard way to show feedback.
-*   `health_bar(current, max)`: Visualizes stats.
+## 1. 设计理念（“为什么”）
 
-## 3. Styling (`styles.py`)
-Centralized CSS injection.
-*   Call `load_css()` at `app.py` startup.
-*   Use standard Streamlit classes or injected HTML classes.
+### 1.1 为什么选择 Streamlit？
+我们选择 Streamlit 是因为它的 **生产力** 和 **数据可视化** 优势。
+*   **优点**：编写 UI 就像编写脚本一样快 (`st.write`)。非常适合文本量大、规则经常变化的 Roguelike 机制。
+*   **缺点**：每次点击都会重新运行*整个脚本*。这需要一个规范的状态管理架构。
 
-## 4. State Safety
-*   Never initialize complex state (like `BattleState`) inside a page render function. It must exist before rendering (init in `app.py`).
+### 1.2 “即时模式”模式
+因为 Streamlit 在重新运行时会清除变量，所以 UI 必须是 **会话状态的纯粹反映**。
+*   **无状态函数**：像 `render_hand()` 这样的渲染函数实际上应该是 `f(state) -> UI`。它不应持有内部变量。
+*   **渲染循环**：`读取状态` -> `绘制 UI` -> `收集输入` -> `改变状态` -> `重新运行`。
+
+---
+
+## 2. 架构与模式（“如何做”）
+
+### 2.1 页面模式 (`pages/`)
+每个文件（例如 `battle.py`、`camp.py`）对应一个 `GamePage` 枚举状态。
+
+### 2.2 组件 (`components/`)
+可重用的 UI 块。
+
+## 3. 样式 (`styles.py`)
+集中式 CSS 注入。
+*   在 `app.py` 启动时调用 `load_css()`。
+*   使用标准的 Streamlit 类或注入的 HTML 类。
+
+## 4. 状态安全
+*   切勿在页面渲染函数内部初始化复杂状态（如 `BattleState`）。它必须在渲染之前存在（在 `app.py` 中初始化）。

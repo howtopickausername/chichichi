@@ -1,54 +1,92 @@
-# Core Logic Architecture (`src/core`)
+# 核心逻辑架构 (`src/core`)
 
-This directory contains the **Pure Python** game logic. 
-**STRICT RULE**: NO `streamlit`, `ui`, or widget imports allowed.
+此目录包含**纯 Python** 游戏逻辑。
+**严格规则**：不允许导入 `streamlit`、`ui` 或小部件。
 
-## 1. Battle System: Card-Based Turn Logic
-The battle system has been refactored from a real-time simulation to a **Turn-based Card Game** (inspired by Slay the Spire).
+---
 
-### Core Concepts
-*   **Turn-Based**: Game progresses in phases (Player Turn -> Enemy Turn). The concept of `time` (seconds) is replaced by `turn` index.
-*   **Energy**: The resource for playing cards. Resets every turn.
-*   **The Pot (Modifier Stack)**: A central buffer that accumulates effects from **Tech Cards** to be applied to the next **Ingredient Card**.
+## 1. 设计理念（“为什么”）
 
-### The Loop (`mechanics.py`)
-1.  **Start Turn**: Draw cards, reset Energy, `clear_pot()`.
-2.  **Player Phase**: 
-    *   Play **Tech Card** -> Adds `Modifier` to `state.pot`.
-    *   Play **Ingredient Card** -> Consumes `state.pot` -> Calculates finalized Tags -> Applies Effect.
-    *   Play **Action Card** -> Manipulate State directly (Draw, Energy, Discard).
-3.  **End Turn**: Discard hand, Trigger End-of-Turn effects (DoT).
-4.  **Enemy Phase**: Boss executes their Declared Intent.
+### 1.1 为什么是“烹饪即战斗”？
+大多数 RPG 将物品视为消耗品（药水），将技能视为行动（斩击）。在 *《锅不能停》* 中，我们颠覆了这一点：
+*   **食材是弹药**：生肉、粘滑的果冻、发霉的面包——这些是你的力量来源（伤害/格挡）。
+*   **技术是枪支**：切菜、翻炒、煮沸——这些是你运送有效载荷的方式。
 
-## 2. Card Architecture (`cards.py`)
-Everything in the player's deck is a `Card` object.
+### 1.2 “锅”缓冲机制
+**问题**：在标准卡牌游戏（STS）中，你打出 `打击` -> 立即造成伤害。这缺乏“烹饪”的感觉。
+**解决方案**：**锅（缓冲器）**。
+*   你不仅仅是“击中”敌人。你首先**准备**锅。
+*   打出**技术卡**（例如，*精细切割*）不会造成伤害。它会改变*锅的状态*（添加一个修饰符）。
+*   打出**食材卡**（例如，*岩石鼠*）会触发“菜肴”。它会消耗锅中所有的修饰符并最终确定效果。
+*   *为什么？* 这创造了一个独特的**积蓄 -> 释放**流程，模仿了烹饪的行为（准备 -> 烹饪 -> 上菜）。
 
-| Card Type | Base Class | Function | Metadata |
+### 1.3 为什么在回合制游戏中使用信号？
+**问题**：传统 RPG 的统计数据是静态的（`攻击力 + 5`）。但是烹饪效果是暂时的（3回合的再生，随时间衰减的毒药）。
+**解决方案**：**信号处理 ($f(t)$)**。
+*   我们将属性（生命值、伤害）视为时间/回合的连续函数。
+*   允许复杂的生物相互作用：“衰减毒药”与“持续再生”只是不同的波形（`DECAY` vs `RECT`）。
+
+---
+
+## 2. 核心概念（“什么”）
+
+### 2.1 卡牌生态系统
+牌组代表你的储藏室和你的技能。
+
+| 概念 | 游戏对象 | 比喻 | 行为 |
 | :--- | :--- | :--- | :--- |
-| **Ingredient** | `IngredientCard` | The payload (Damage/Heal). | Contains `List[IngredientTag]`. Base Stats. |
-| **Tech** | `TechCard` | The modifier. | Contains `Modifier` effects (e.g., "Remove Negatives", "x2 Damage"). |
-| **Action** | `ActionCard` | Utility/Control. | Draw, Energy, Discard, Feed. |
+| **材料** | `IngredientCard` | 生食（肉、蔬菜） | 携带**标签**（伤害、毒药、格挡）。句子的*主语*。 |
+| **技术** | `TechCard` | 加工（刀、火） | 创建**修饰符**。改变主语的*动词*。 |
+| **效用** | `ActionCard` | 厨房管理 | 抽卡、清理锅（弃牌）、管理能量。 |
 
-## 3. The Signal System (`signals.py`)
-*Status: Retained but Adapted.*
+### 2.2 标签和修饰符
+*   **标签**：食物的内在属性（例如，`有毒`、`坚硬`、`有营养`）。它们本质上只是一系列潜在的数值效应。
+*   **修饰符**：锅中待处理的主动变化（例如，`精细切割`）。它们充当标签的**过滤器**或**乘数**。
+    *   *示例*：“移除负面标签”修饰符将“有毒的蛇肉”变成“安全的生鱼片”。
 
-While the game is turn-based, the `Signal` architecture is excellent for calculating complex attribute layers.
-*   **Usage**: Calculating finalized values of Tags after modifiers.
-*   **Adaptation**: Time `t` now represents `Turn Index`.
-*   **Buffs**: Effects like "Poison" are `Signal.decay(start_turn, ...)` or `Signal.rect(...)`.
+---
 
-## 4. Mechanic Implementation (`mechanics.py`)
-Holds the `BattleState` and executing logic.
+## 3. 实现细节（“如何做”）
 
-*   **BattleState**: 
-    *   `deck`, `hand`, `discard`: Card piles.
-    *   `energy`, `max_energy`: Resources.
-    *   `pot_modifiers`: List of active modifiers waiting for an ingredient.
-    *   `active_buffs`: Long-term status effects on Player/Boss.
-*   **Action Resolution**: 
-    *   `play_card(state, card, target)`: The main entry point for user interaction.
+### 3.1 战斗循环 (`mechanics.py`)
 
-## 5. Cooking Logic (Simplified)
-*   **Old Way**: Select Knife -> Select Heat -> Wait Time -> Eat.
-*   **New Way**: Play `Tech Card` (Knife/Heat) -> Play `Ingredient Card` (Eat).
-*   The logic of "filtering tags" is now encapsulated in specific Tech Cards (e.g., a "Fillet" card removes negative tags).
+1.  **准备**：抽卡、重置能量、**清空锅**。
+2.  **玩家行动**：
+    *   **技术**：`Pot.append(Modifier)`
+    *   **食材**：`Final_Effect = Card.Tags * Pot.Modifiers` -> `Apply(Final_Effect)` -> `Pot.clear()`
+3.  **敌人反应**：Boss 执行意图（伤害/减益）。
+
+### 3.2 数据结构
+*   **BattleState**：单一事实来源。包含 `Deck`、`Hand`、`Pot`、`HP_Signal`。
+*   **EffectPayload**：效果的原子单位（值 + 形状 + 持续时间）。
+
+#### `Tag`
+代表食材的属性。
+*   `name`、`icon`、`description`：UI 属性。
+*   `is_negative` (bool)：如果为 True，则为减益/惩罚。由“精细切割”等技术用于过滤效果。
+*   `payloads`：`EffectPayload` 列表（值和形状）。
+
+#### `EffectPayload` & `EffectShape`
+描述数学效果。
+*   `value`：量级。
+*   `shape`：
+    *   `RECT`：随时间恒定的效果（例如，再生）。
+    *   `DECAY`：逐渐消失的效果（例如，毒药）。
+    *   `PULSE`：即时一次性效果。
+
+## 4. 信号系统 (`signals.py`)
+想实现纯粹的信号系统
+*   **用途**：计算修饰符后标签的最终值。
+*   **调整**：时间 `t` 现在代表 `回合索引`。
+*   **增益**：像“毒药”这样的效果是 `Signal.decay(start_turn, ...)` 或 `Signal.rect(...)`。
+
+## 5. 机制实现 (`mechanics.py`)
+持有 `BattleState` 和执行逻辑。
+
+*   **BattleState**：
+    *   `deck`、`hand`、`discard`：牌堆。
+    *   `energy`、`max_energy`：资源。
+    *   `pot_modifiers`：等待食材的主动修饰符列表。
+    *   `active_buffs`：玩家/Boss 的长期状态效果。
+*   **行动解析**：
+    *   `play_card(state, card, target)`：用户交互的主要入口点。

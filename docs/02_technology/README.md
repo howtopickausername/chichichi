@@ -1,20 +1,20 @@
-# Technology & Architecture (`02_technology`)
+# 技术与架构 (`02_technology`)
 
-This directory is intended for technical specifications, code standards, and implementation details.
+此目录用于存放技术规格、代码标准和实现细节。
 
-## Directory Structure & Documentation Navigation
-Use this map to navigate to the specific documentation for the module you are working on.
+## 目录结构与文档导航
+使用此地图导航到您正在开发的模块的特定文档。
 
-*   **[Core Logic (src/core)](./core/README.md)**: $\leftarrow$ **READ THIS for Battle Mechanics, Stats, & Signals**.
-    *   Contains: Battle Signals ($f(t)$), Game Flow, Data Enums, Cooking Logic.
-    *   *Rule*: Pure Python only. No Streamlit.
-*   **[User Interface (src/ui)](./ui/README.md)**: $\leftarrow$ **READ THIS for Display, Pages, & Input**.
-    *   Contains: Page Rendering, Reusable Components, Styling.
-    *   *Rule*: Streamlit only. Reads state, dispatches actions.
-*   **[Content & Scripts (src/content)](./content/README.md)**:
-    *   Contains: Narrative scripts, Intro sequences.
+*   **[核心逻辑 (src/core)](./core/README.md)**: $\leftarrow$ **阅读此文档以了解战斗机制、统计数据和信号**。
+    *   包含：战斗信号 ($f(t)$)、游戏流程、数据枚举、烹饪逻辑。
+    *   *规则*：仅限纯 Python。禁止使用 Streamlit。
+*   **[用户界面 (src/ui)](./ui/README.md)**: $\leftarrow$ **阅读此文档以了解显示、页面和输入**。
+    *   包含：页面渲染、可重用组件、样式。
+    *   *规则*：仅限 Streamlit。读取状态，分派操作。
+*   **[内容与脚本 (src/content)](./content/README.md)**:
+    *   包含：叙事脚本、介绍序列。
 
-## Planning & Workflows
-*   **Architecture**: Diagrams and explanations of the Streamlit + Python logic separation.
-*   **API Specs**: Signatures for core modules (Battle, Cooking, UI).
-*   **Workflows**: Developer guides for testing and deployment.
+## 规划与工作流程
+*   **架构**：Streamlit + Python 逻辑分离的图表和解释。
+*   **API 规范**：核心模块（战斗、烹饪、UI）的签名。
+*   **工作流程**：面向开发人员的测试和部署指南。

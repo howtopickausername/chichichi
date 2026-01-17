@@ -1,28 +1,10 @@
-# Content & Scripts (`src/content`)
+# 内容与脚本 (`src/content`)
 
-This directory contains the narrative data and scripted sequences.
+此目录包含叙事数据和脚本序列。
 
-## 1. Script Protocol
-Scripts should be written as functions that accept a **Context Protocol** rather than importing Streamlit directly. This allows strict control over what a script can do.
+## 1. 脚本协议
+脚本应编写为接受 **上下文协议** 的函数，而不是直接导入 Streamlit。这样可以严格控制脚本的功能。
 
-### Sample Structure
-```python
-def intro_sequence(ctx: ScriptContext):
-    # Step 1: Dialogue
-    ctx.text("Welcome to the kitchen...")
-    
-    # Step 2: Choice
-    if ctx.choice("Pick up the knife", "Leave it"):
-        ctx.inventory.add("Knife")
-        
-    # Step 3: Transition
-    ctx.switch_scene("CAMP")
-```
-
-## 2. Narrative Data
-*   Avoid hardcoding long strings in UI files. Place them here.
-*   Use dictionaries or JSON-like structures for conversation trees.
-
-## 3. Extension
-*   To add a new cutscene, create a new file `content/scene_name.py`.
-*   Register it in the `GameFlow` manager (in `core/flow.py`).
+## 2. 扩展
+*   要添加新的过场动画，请创建一个新文件 `content/scene_name.py`。
+*   在 `GameFlow` 管理器（位于 `core/flow.py`）中注册它。
