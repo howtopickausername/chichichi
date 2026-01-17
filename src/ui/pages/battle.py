@@ -15,7 +15,7 @@ def render_battle():
         st.title("⚙️ Debug Menu")
         if st.button("🏠 Force Return Title"):
             GameFlow.start_new_game()
-        
+
         st.divider()
         st.write("Debug State:")
         if "battle_state" in st.session_state:
@@ -32,7 +32,7 @@ def render_battle():
         return
 
     # 3. 布局：分为 Top(Boss), Middle(Pot), Bottom(Player)
-    
+
     # --- TOP: BOSS AREA ---
     render_boss_hud(state)
 
@@ -41,7 +41,7 @@ def render_battle():
     # --- MIDDLE: THE POT (Modifiers) ---
     with st.container():
         st.markdown("### 🥘 The Pot (Active Modifiers)")
-        
+
         if not state.pot_modifiers:
             st.caption("The pot is clean. Add ingredients directly or use Tech to spice it up.")
         else:
@@ -50,7 +50,7 @@ def render_battle():
             for i, mod in enumerate(state.pot_modifiers):
                 with cols[i]:
                     st.success(f"**{mod.name}**\n\n×{mod.damage_multiplier} DMG")
-    
+
     st.divider()
 
     # --- BOTTOM: PLAYER AREA ---
@@ -58,36 +58,36 @@ def render_battle():
 
     with st.container():
         st.markdown("#### 🃏 Hand")
-        
+
         if not state.hand:
             st.caption("No cards in hand.")
         else:
             # 渲染手牌
             # Streamlit 的 Columns 不能太多，如果手牌很多可能需要换行
             # 这里简单处理，假设手牌上限 10 张，分行显示
-            
+
             row1 = st.columns(5)
             row2 = st.columns(5)
             all_cols = row1 + row2
-            
+
             for i, card in enumerate(state.hand):
-                if i >= 10: break # Safety break
-                
+                if i >= 10: break  # Safety break
+
                 with all_cols[i]:
                     render_card(state, card, i)
 
     st.divider()
-    
+
     # --- FOOTER: CONTROLS & LOGS ---
     f_c1, f_c2 = st.columns([1, 3])
     with f_c1:
         st.write(f"📚 {txt.UI_DECK}: {len(state.draw_pile)}")
         st.write(f"🗑️ {txt.UI_DISCARD}: {len(state.discard_pile)}")
-        
+
         if st.button(f"{txt.UI_TURN_END} ⏳", type="primary", use_container_width=True):
             mechanics.end_turn(state)
             st.rerun()
-            
+
     with f_c2:
         with st.expander("📜 Battle Logs", expanded=True):
             # 显示最近 5 条日志
@@ -97,7 +97,7 @@ def render_battle():
 
 def render_game_over(state: BattleState):
     st.title("Battle Ended")
-    
+
     if state.is_win:
         ui_system_msg("🎉 VICTORY! The dish is served!", "success")
         st.balloons()

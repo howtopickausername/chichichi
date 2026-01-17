@@ -5,6 +5,7 @@ from typing import Callable, Union, List
 SignalValue = float
 TimeFunc = Callable[[int], SignalValue]
 
+
 @dataclass
 class SignalTrace:
     value: float
@@ -18,11 +19,13 @@ class SignalTrace:
             res += child.__str__(level + 1)
         return res
 
+
 class Signal:
     """
     轻量级信号类 (Lightweight Signal Wrapper)
     本质上是一个随时间变化的函数 f(t)。
     """
+
     def __init__(self, func: TimeFunc, name: str = "anon", parents: List['Signal'] = None):
         self.func = func
         self.name = name
@@ -41,10 +44,10 @@ class Signal:
         # 如果没有父节点，说明是叶子节点（源信号）
         # 如果有父节点，说明是合成信号，递归解释
         children_traces = [p.explain(t) for p in self.parents]
-        
+
         # 优化：过滤掉值为 0 的分支（可选，为了日志清爽）
         # children_traces = [c for c in children_traces if abs(c.value) > 0.001]
-        
+
         return SignalTrace(value=val, name=self.name, children=children_traces)
 
     # --- 算子重载 (Operators) ---
@@ -52,16 +55,16 @@ class Signal:
     def __add__(self, other: Union['Signal', float, int]) -> 'Signal':
         """叠加算子 (+): 信号A + 信号B"""
         if isinstance(other, (int, float)):
-             # 常数转为 Signal 以保持统一 Trace
-             other_sig = Signal.constant(other, f"{other}")
-             return Signal(
-                 lambda t: self.at(t) + other, 
-                 f"Sum",
-                 parents=[self, other_sig]
-             )
-        
+            # 常数转为 Signal 以保持统一 Trace
+            other_sig = Signal.constant(other, f"{other}")
+            return Signal(
+                lambda t: self.at(t) + other,
+                f"Sum",
+                parents=[self, other_sig]
+            )
+
         return Signal(
-            lambda t: self.at(t) + other.at(t), 
+            lambda t: self.at(t) + other.at(t),
             f"Sum",
             parents=[self, other]
         )
@@ -72,24 +75,24 @@ class Signal:
     def __sub__(self, other: Union['Signal', float, int]) -> 'Signal':
         """减法算子 (-)"""
         if isinstance(other, (int, float)):
-             other_sig = Signal.constant(other, f"{other}")
-             return Signal(
-                 lambda t: self.at(t) - other, 
-                 f"Sub", 
-                 parents=[self, other_sig]
-             )
+            other_sig = Signal.constant(other, f"{other}")
+            return Signal(
+                lambda t: self.at(t) - other,
+                f"Sub",
+                parents=[self, other_sig]
+            )
         return Signal(
-            lambda t: self.at(t) - other.at(t), 
-            f"Sub", 
+            lambda t: self.at(t) - other.at(t),
+            f"Sub",
             parents=[self, other]
         )
-    
+
     def __rsub__(self, other):
         if isinstance(other, (int, float)):
             other_sig = Signal.constant(other, f"{other}")
             return Signal(
-                lambda t: other - self.at(t), 
-                f"Sub", 
+                lambda t: other - self.at(t),
+                f"Sub",
                 parents=[other_sig, self]
             )
         return NotImplemented
@@ -97,31 +100,31 @@ class Signal:
     def __mul__(self, other: Union['Signal', float, int]) -> 'Signal':
         """调制算子 (*)"""
         if isinstance(other, (int, float)):
-             other_sig = Signal.constant(other, f"{other}")
-             return Signal(
-                 lambda t: self.at(t) * other, 
-                 f"Modulate", 
-                 parents=[self, other_sig]
-             )
+            other_sig = Signal.constant(other, f"{other}")
+            return Signal(
+                lambda t: self.at(t) * other,
+                f"Modulate",
+                parents=[self, other_sig]
+            )
         return Signal(
-            lambda t: self.at(t) * other.at(t), 
-            f"Modulate", 
+            lambda t: self.at(t) * other.at(t),
+            f"Modulate",
             parents=[self, other]
         )
 
     def __rmul__(self, other):
         return self.__mul__(other)
-    
+
     # --- 常用工厂方法 ---
-    
+
     @staticmethod
     def zero() -> 'Signal':
         return Signal(lambda t: 0.0, "Zero")
 
     @staticmethod
-    def constant(value: float, name:str=None) -> 'Signal':
+    def constant(value: float, name: str = None) -> 'Signal':
         return Signal(lambda t: value, name if name else f"Const({value})")
-    
+
     @staticmethod
     def pulse(at_time: int, value: float, name="pulse") -> 'Signal':
         return Signal(lambda t: value if t == at_time else 0.0, name)
@@ -139,7 +142,7 @@ class Signal:
         用于构建存量 (Stock) 属性，如 HP、积累的毒素层数。
         """
         return Signal(lambda t: value if t >= start else 0.0, name)
-        
+
     @staticmethod
     def decay(start: int, initial_value: float, decay_rate: float, threshold: float = 0.1, name="decay") -> 'Signal':
         """
@@ -147,6 +150,7 @@ class Signal:
         :param decay_rate: 衰减率 (0 < r < 1)，例如 0.8 表示每秒剩 80%
         :param threshold: 截断阈值，低于此绝对值时归零
         """
+
         def _func(t: int) -> float:
             if t < start: return 0.0
             # v = v0 * r^dt
@@ -164,7 +168,7 @@ class Signal:
         f_new(t) = f_old(t - offset)
         """
         return Signal(
-            lambda t: self.at(t - offset), 
+            lambda t: self.at(t - offset),
             f"Delay({self.name}, {offset})",
             parents=[self]
         )

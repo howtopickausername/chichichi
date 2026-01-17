@@ -56,7 +56,7 @@ def render_start():
     st.title("🍲 锅不能停：灰烬食典")
     ui_system_msg("在万物静止的灰烬中，重燃生命的灶火。", "concept")
     st.markdown("---")
-    
+
     from core.flow import GameFlow
     if st.button("🔥 开火烧锅", type="primary"):
         GameFlow.start_new_game()
@@ -81,7 +81,7 @@ def render_camp():
 def render_plotly_hud_test():
     # 统一加入样式环境 (无背景图，但加载全局样式)
     set_background(None)
-    
+
     with st.sidebar:
         if st.button("⬅️ Back"):
             switch_page(GamePage.START)
@@ -92,12 +92,12 @@ def render_plotly_hud_test():
 def render_test_inventory():
     """渲染食材测试页面的统一包装器"""
     # 统一加入样式环境 (这里可以复用 camp_main 背景，或者留空)
-    set_background("camp_main") # 使用营地背景，更有沉浸感
-    
+    set_background("camp_main")  # 使用营地背景，更有沉浸感
+
     with st.sidebar:
         if st.button("⬅️ Back"):
             switch_page(GamePage.START)
-            
+
     test_inventory.render_test_page()
 
 
@@ -116,7 +116,7 @@ def main():
                 switch_page(GamePage.CAMP)
             if st.button("📊 Plotly 测试"):
                 switch_page(GamePage.PLOTLY_HUD_TEST)
-            if st.button("🧪 Inventory 测试"): # 新增按钮
+            if st.button("🧪 Inventory 测试"):  # 新增按钮
                 switch_page(GamePage.TEST_INVENTORY)
 
     # Router
@@ -131,7 +131,7 @@ def main():
         battle.render_battle()
     elif st.session_state.page == GamePage.PLOTLY_HUD_TEST:
         render_plotly_hud_test()
-    elif st.session_state.page == GamePage.TEST_INVENTORY: # 使用新的包装函数
+    elif st.session_state.page == GamePage.TEST_INVENTORY:  # 使用新的包装函数
         render_test_inventory()
     else:
         ui_system_msg(f"Unknown Page State: {st.session_state.page}", "error")

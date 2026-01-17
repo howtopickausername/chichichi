@@ -72,34 +72,35 @@ def script_intro_main(ctx: IntroScriptContext):
             st.caption("👀 视野中出现了可获取的物品")
             # 使用 Card UI 展示
             render_card(None, get_rock_mouse(), -1, "intro_pickup")
-            
+
             if st.button("🖐️ 拾取 【石化岩鼠】", type="primary", key="step2_btn"):
                 ctx.go_next()
 
     # 3. 机制教学 Step 1 (技法教学)
     elif step == 3:
         ui_narrative("那口黑锅猛地震了一下，显现出了一张发光的卡片。")
-        
+
         ui_dialogue(
             "“太硬了。这东西生吃会崩掉你仅剩的三颗门牙。”<br>"
             "“用<b>技法</b>。你的这口锅，不仅仅是用来煮东西的，它是你的武器。”<br>"
             "“现在，试试把这张<b>【精切】</b>扔进锅里。”",
             speaker="老黑"
         )
-        
+
         st.markdown("---")
         st.subheader("👨‍� 教学：技法 (Tech)")
-        ui_system_msg("💡 **概念**: 技法卡 (Tech) 不会直接造成伤害，而是会 **修饰 (Modify)** 下一张打出的食材。", "concept")
-        
+        ui_system_msg("💡 **概念**: 技法卡 (Tech) 不会直接造成伤害，而是会 **修饰 (Modify)** 下一张打出的食材。",
+                      "concept")
+
         # 1. 初始化 Mock State
         if "tutorial_tech_state" not in st.session_state:
             s = BattleState()
-            s.hand = [get_tech_chop()] # 只发一张精切
+            s.hand = [get_tech_chop()]  # 只发一张精切
             s.energy = 3
             st.session_state.tutorial_tech_state = s
-            
+
         state = st.session_state.tutorial_tech_state
-        
+
         # 2. 渲染手牌区 (简化版)
         st.caption("🖐️ 你的手牌")
         if state.hand:
@@ -112,9 +113,9 @@ def script_intro_main(ctx: IntroScriptContext):
         if state.pot_modifiers:
             mod = state.pot_modifiers[0]
             st.success(f"🔥 **{mod.name}** 已生效！\n\n(下一张食材伤害 x{mod.damage_multiplier})")
-            
+
             if st.button("下一步: 放入食材", type="primary"):
-                del st.session_state.tutorial_tech_state #清理
+                del st.session_state.tutorial_tech_state  # 清理
                 ctx.go_next()
         else:
             st.warning("锅是空的。")
@@ -127,53 +128,53 @@ def script_intro_main(ctx: IntroScriptContext):
             "“把那只硬邦邦的耗子扔进去。看着它被切成完美的薄片。”",
             speaker="老黑"
         )
-        
+
         st.markdown("---")
         st.subheader("🥩 教学：食材烹饪 (Cooking)")
         ui_system_msg(
             "💡 **概念**: 食材卡 (Ingredient) 是伤害和效果的载体。打出食材时，它会吸收锅里所有的 Modifier，产生最终效果。",
             "concept")
-            
+
         # 1. 初始化 Mock State
         if "tutorial_combo_state" not in st.session_state:
             s = BattleState()
             # 预设环境：锅里已经有精切
             tech_card = get_tech_chop()
             s.pot_modifiers.append(tech_card.modifier)
-            
+
             # 手牌：石化岩鼠
             s.hand = [get_rock_mouse()]
             s.energy = 2
             st.session_state.tutorial_combo_state = s
-            
+
         state = st.session_state.tutorial_combo_state
-        
+
         # 2. 展示区域
         c1, c2 = st.columns(2)
         with c1:
             st.caption("🥘 锅内环境 (Modifier)")
             for mod in state.pot_modifiers:
                 st.success(f"**{mod.name}**\n\n伤害 x{mod.damage_multiplier}")
-                
+
         with c2:
             st.caption("🖐️ 你的手牌")
             if state.hand:
                 render_card(state, state.hand[0], 0, "tut_ing")
             else:
                 st.info("食材已入锅！")
-                
+
         # 3. 结果反馈 (Logs from state)
         if state.logs:
-             with st.expander("📜 战斗记录", expanded=True):
+            with st.expander("📜 战斗记录", expanded=True):
                 for log in state.logs:
                     st.text(log)
-                    
+
         # 4. 判定
         if not state.hand and not state.pot_modifiers:
             # 成功打出食材，且消耗了 modifier
             ui_system_msg("✅ 完美！石化岩鼠被切成了生鱼片般的薄片，石化外壳完全不构成阻碍！", "success")
             st.metric("💥 最终伤害", "15", delta="+5 (精切加成)")
-            
+
             if st.button("🔥 开始实战", type="primary", key="step4_finish"):
                 del st.session_state.tutorial_combo_state
                 ctx.go_next()
@@ -192,36 +193,36 @@ def script_intro_main(ctx: IntroScriptContext):
             deck.append(get_moldy_ration())
             deck.append(get_tech_chop())
             deck.append(get_tech_stir_fry())
-            
+
             s = start_battle(deck)
             # 削弱 Boss 血量以便教学
             s.boss_hp = 30
             s.boss_max_hp = 30
-            
+
             st.session_state.intro_battle_state = s
             # HACK: 是为了 render_battle 能读取
             st.session_state.battle_state = s
 
         # 2. 渲染通用战斗界面
         render_battle()
-        
+
         state = st.session_state.battle_state
-        
+
         # 3. 胜利判定
         if state.is_game_over and state.is_win:
             if st.button("胜利！继续..."):
-                del st.session_state.intro_battle_state # 清理
+                del st.session_state.intro_battle_state  # 清理
                 ctx.go_next()
         elif state.is_game_over and not state.is_win:
-             if st.button("重试"):
-                 del st.session_state.intro_battle_state
-                 st.rerun()
+            if st.button("重试"):
+                del st.session_state.intro_battle_state
+                st.rerun()
 
     # 6. 结算
     elif step == 6:
         st.balloons()
         ui_system_msg("✅ 恭喜！你已经掌握了生存的基本技巧。", "success")
-        
+
         ui_dialogue(
             "“看来你还没生锈。这只是开始，这片荒原上能吃的东西还多着呢。”",
             speaker="老黑")

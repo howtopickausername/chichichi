@@ -10,13 +10,16 @@ def clean_html(html: str) -> str:
     """
     return re.sub(r'\s+', ' ', html).strip()
 
+
 def ui_narrative(text: str):
     """渲染旁白/环境描述"""
     st.markdown(f"<div class='narrative'>{text}</div>", unsafe_allow_html=True)
 
+
 def ui_speaker(name: str):
     """渲染说话人名字"""
     st.markdown(f"<div class='speaker'>{name}</div>", unsafe_allow_html=True)
+
 
 def ui_dialogue(text: str, speaker: str = None):
     """
@@ -28,6 +31,7 @@ def ui_dialogue(text: str, speaker: str = None):
         ui_speaker(speaker)
     st.markdown(f"<div class='dialogue'>{text}</div>", unsafe_allow_html=True)
 
+
 def ui_obtain_msg(text: str, msg_type: str = "green"):
     """
     渲染获得物品/奖励的通知
@@ -35,6 +39,7 @@ def ui_obtain_msg(text: str, msg_type: str = "green"):
     :param msg_type: 颜色类型 ("green" or "blue")
     """
     st.markdown(f"<div class='obtain-msg obtain-{msg_type}'>{text}</div>", unsafe_allow_html=True)
+
 
 def ui_system_msg(text: str, msg_type: str = "info"):
     """
@@ -51,7 +56,7 @@ def ui_scroll_hint():
     原理：遍历所有 div，寻找是否存在 scrollTop > 100 的滚动容器。
     如果没有任何容器发生滚动，则认为用户在顶部。
     """
-    
+
     js_code = """
     <script>
     (function() {
@@ -145,5 +150,5 @@ def ui_scroll_hint():
     })();
     </script>
     """
-    
+
     components.html(js_code, height=0)

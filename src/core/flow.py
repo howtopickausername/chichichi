@@ -31,7 +31,7 @@ class GameFlow:
         # 1. 这里可以放置全局重置逻辑 (清空背包、重置属性等)
         if 'intro_step' in st.session_state:
             del st.session_state.intro_step
-            
+
         # 2. 跳转
         GameFlow._switch_page(GamePage.INTRO)
 
@@ -44,10 +44,10 @@ class GameFlow:
         # 1. 初始化战斗状态
         # 未来这里可以从 gamedata 读取特定的敌人配置
         st.session_state.battle_state = BattleState()
-        
+
         # 2. 设置背景 (TODO)
         # st.session_state.bg = "swamp"
-        
+
         # 3. 跳转
         GameFlow._switch_page(GamePage.BATTLE)
 
@@ -58,12 +58,12 @@ class GameFlow:
         逻辑: 战斗胜利，首次或常规返回营地。
         """
         # 暂时只处理教程战后的情况，未来可以加参数判断是哪场战斗
-        
+
         # 触发"初次抵达"剧情
         st.session_state.camp_event_id = "first_arrival"
-        
+
         # 也可以在这里结算掉落 (Loot)
-        
+
         GameFlow._switch_page(GamePage.CAMP)
 
     @staticmethod

@@ -8,7 +8,7 @@ def load_global_styles(bg_key: str = None):
     加载全局 CSS 样式
     :param bg_key: 背景图片 Key (对应 ui.config.UI_ASSETS["backgrounds"])
     """
-    
+
     # 获取背景图 URL
     bg_url = ""
     if bg_key:
@@ -348,5 +348,5 @@ def load_global_styles(bg_key: str = None):
 
     # 合并 CSS
     full_css = f"<style>{bg_css}\n{base_css}\n{custom_components_css}</style>"
-    
+
     st.markdown(full_css, unsafe_allow_html=True)

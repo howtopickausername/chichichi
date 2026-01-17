@@ -22,7 +22,7 @@ UI 资源配置文件 (UI Assets Configuration)
 UI_ASSETS = {
     "backgrounds": {
         # === 核心流程背景 ===
-        
+
         # 1. 游戏标题页 (Start Screen)
         # 场景：游戏启动后的第一个画面，包含“开始游戏”按钮。
         # 描述：这是一个末世后的世界，灰暗、压抑。可能是一个废弃的厨房，或者远处模糊的废墟。画面要有留白，不要太杂乱。
@@ -53,9 +53,9 @@ UI_ASSETS = {
         # 风格参考：动漫美食番的发光特效
         "cooking_overlay": "",
     },
-    
+
     # 预留图标配置
     "icons": {
-        "pot_icon": "" 
+        "pot_icon": ""
     }
 }

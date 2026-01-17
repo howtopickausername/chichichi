@@ -12,21 +12,21 @@ from core.signals import Signal
 @dataclass
 class ActiveBuff:
     """运行时 Buff 实例"""
-    name: str # 显示名称
+    name: str  # 显示名称
     payload: EffectPayload
-    
-    start_turn: int # 开始回合
-    duration: int   # 持续回合数
-    
+
+    start_turn: int  # 开始回合
+    duration: int  # 持续回合数
+
     @property
     def end_turn(self):
         return self.start_turn + self.duration
-    
+
     def get_signal(self, current_turn: int) -> Signal:
         """根据 Payload 构建 Signal"""
         p = self.payload
         val = p.value
-        
+
         # 1. Shape 处理
         if p.shape == EffectShape.RECT:
             # 矩形持续
@@ -39,8 +39,9 @@ class ActiveBuff:
             # Pulse 往往在 delay 后生效
             trigger_turn = self.start_turn + p.delay
             return Signal.pulse(trigger_turn, val, self.name)
-            
+
         return Signal.zero()
+
 
 @dataclass
 class BattleState:
@@ -48,39 +49,39 @@ class BattleState:
     回合制战斗状态机 (全信号化 HP 版本)
     """
     turn: int = 1
-    
+
     # --- 资源 ---
     # [Signal Refactor] HP 是一个信号树
     player_max_hp: int = 100
     _hp_signal: Signal = field(default_factory=lambda: Signal.constant(100, "MaxHP"))
-    
-    player_block: int = 0  
+
+    player_block: int = 0
     energy: int = 3
     max_energy: int = 3
-    
+
     # --- 套牌 ---
     draw_pile: List[Card] = field(default_factory=list)
     hand: List[Card] = field(default_factory=list)
     discard_pile: List[Card] = field(default_factory=list)
     exhaust_pile: List[Card] = field(default_factory=list)
-    
+
     # --- 烹饪锅 (Modifiers) ---
     pot_modifiers: List[TechModifier] = field(default_factory=list)
-    
+
     # --- 持续状态 (Buffs) ---
-    active_buffs: List[ActiveBuff] = field(default_factory=list) 
-    
+    active_buffs: List[ActiveBuff] = field(default_factory=list)
+
     # --- Boss ---
     boss_hp: int = 200
     boss_max_hp: int = 200
-    boss_intent: str = "" 
-    boss_next_damage: int = 0 
-    
+    boss_intent: str = ""
+    boss_next_damage: int = 0
+
     # --- 系统 ---
     logs: List[str] = field(default_factory=list)
     is_game_over: bool = False
     is_win: bool = False
-    
+
     @property
     def player_hp(self) -> int:
         """获取当前回合的 HP 值"""
@@ -91,16 +92,17 @@ class BattleState:
     def mod_hp(self, delta: int, source: str):
         """修改 HP (通过 Step 信号叠加)"""
         if delta == 0: return
-        
+
         # Step: t >= current_turn -> value
         change_sig = Signal.step(self.turn, float(delta), f"HP_Change({source})")
         self._hp_signal = self._hp_signal + change_sig
 
     def log(self, msg):
         self.logs.append(f"[T{self.turn}] {msg}")
-        
+
     def clone(self):
         return copy.deepcopy(self)
+
 
 # --- 2. 核心逻辑 (Mechanics) ---
 
@@ -109,49 +111,52 @@ def start_battle(deck: List[Card]) -> BattleState:
     state = BattleState()
     # [Signal] 初始化 HP
     state._hp_signal = Signal.constant(state.player_max_hp, "MaxHP")
-    
+
     # 复制牌库
     state.draw_pile = copy.deepcopy(deck)
     random.shuffle(state.draw_pile)
-    
+
     draw_cards(state, 5)
     update_boss_intent(state)
     return state
+
 
 def start_turn(state: BattleState):
     """回合开始"""
     state.turn += 1
     state.energy = state.max_energy
-    state.player_block = 0 
-    state.pot_modifiers.clear() 
-    
+    state.player_block = 0
+    state.pot_modifiers.clear()
+
     resolve_dot(state)
-    
+
     draw_cards(state, 5)
     update_boss_intent(state)
     state.log(f"--- 第 {state.turn} 回合开始 ---")
+
 
 def draw_cards(state: BattleState, count: int):
     """抽牌逻辑"""
     for _ in range(count):
         if not state.draw_pile:
             if not state.discard_pile:
-                break 
+                break
             state.draw_pile = state.discard_pile
             state.discard_pile = []
             random.shuffle(state.draw_pile)
             state.log("🔄 洗牌！")
-            
+
         card = state.draw_pile.pop()
         state.hand.append(card)
+
 
 def play_card(state: BattleState, card_index: int):
     """玩家打出一张手牌"""
     if state.is_game_over: return
-    
+
     if card_index < 0 or card_index >= len(state.hand): return
     card = state.hand[card_index]
-    
+
     if state.energy < card.cost:
         state.log(f"⚠️ 能量不足！需要 {card.cost}，拥有 {state.energy}")
         return
@@ -159,7 +164,7 @@ def play_card(state: BattleState, card_index: int):
     state.energy -= card.cost
     state.hand.pop(card_index)
     state.log(f"👉 打出 [{card.name}]")
-    
+
     # 路由效果
     if card.type == CardType.TECH:
         _apply_tech(state, card)
@@ -167,14 +172,14 @@ def play_card(state: BattleState, card_index: int):
         _cook_ingredient(state, card)
     elif card.type == CardType.ACTION:
         _execute_action(state, card)
-        
+
     # 卡牌去向
     if card.is_exhaust:
         state.exhaust_pile.append(card)
         state.log(f"💨 [{card.name}] 消耗了")
     else:
         state.discard_pile.append(card)
-        
+
     # 检查胜利
     if state.boss_hp <= 0:
         state.boss_hp = 0
@@ -182,23 +187,25 @@ def play_card(state: BattleState, card_index: int):
         state.is_game_over = True
         state.log("🎉 胜利！BOSS 被击败！")
 
+
 def end_turn(state: BattleState):
     """回合结束"""
     state.log("--- 回合结束 ---")
-    
+
     while state.hand:
         c = state.hand.pop()
         state.discard_pile.append(c)
-        
+
     resolve_boss_action(state)
-    
+
     # 检查死亡
     if state.player_hp <= 0:
         state.is_game_over = True
         state.log("💀 失败... 你成为了食材。")
         return
-        
+
     start_turn(state)
+
 
 # --- 3. 内部效果实现 ---
 
@@ -207,42 +214,45 @@ def _apply_tech(state: BattleState, card: TechCard):
     state.pot_modifiers.append(mod)
     state.log(f"🔥 锅内环境变更: {mod.name}")
 
+
 def _cook_ingredient(state: BattleState, card: IngredientCard):
     """处理食材卡"""
-    
+
     final_damage = card.base_damage
     final_block = card.base_block
-    
+
     # Modifiers 结算
     damage_mult = 1.0
     block_mult = 1.0
-    
+
     for mod in state.pot_modifiers:
         damage_mult *= mod.damage_multiplier
         block_mult *= mod.block_multiplier
-    
+
     final_damage = int(final_damage * damage_mult)
     final_block = int(final_block * block_mult)
-    
+
     # 结算
     if final_damage > 0:
         state.boss_hp -= final_damage
         state.log(f"💥 造成 {final_damage} 点伤害!")
-        
+
     if final_block > 0:
         state.player_block += final_block
         state.log(f"🛡️ 获得 {final_block} 点护甲")
-        
+
     state.pot_modifiers.clear()
+
 
 def _execute_action(state: BattleState, card: ActionCard):
     if card.draw_cards > 0:
         state.log(f"🃏 抽 {card.draw_cards} 张牌")
         draw_cards(state, card.draw_cards)
-        
+
     if card.gain_energy > 0:
         state.energy += card.gain_energy
         state.log(f"⚡ 获得 {card.gain_energy} 能量")
+
 
 # --- 4. 辅助与 Boss 逻辑 ---
 
@@ -258,21 +268,23 @@ def update_boss_intent(state: BattleState):
         state.boss_intent = "重击"
         state.boss_next_damage = 25
 
+
 def resolve_boss_action(state: BattleState):
     dmg = state.boss_next_damage
     if dmg > 0:
         blocked = min(state.player_block, dmg)
         real_dmg = dmg - blocked
-        
+
         # [Signal] 应用伤害到信号树
         state.mod_hp(-real_dmg, "BOSS攻击")
-        
+
         log = f"BOSS 造成 {dmg} 点伤害"
         if blocked > 0: log += f" (抵消 {blocked})"
         if real_dmg > 0: log += f" -> 受到 {real_dmg} 伤害"
         state.log(log)
     else:
         state.log("BOSS 正在调整姿态...")
+
 
 def resolve_dot(state: BattleState):
     # MVP 暂保留空实现

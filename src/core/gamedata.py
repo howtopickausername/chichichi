@@ -8,9 +8,9 @@ from core.cards import (
 # --- 1. Tag 定义 ---
 
 TAG_POISON = Tag(
-    name="中毒", 
-    icon="☠️", 
-    description="每回合受到伤害。", 
+    name="中毒",
+    icon="☠️",
+    description="每回合受到伤害。",
     is_negative=True,
     payloads=[EffectPayload(value=5, shape=EffectShape.DECAY, duration=3, decay_rate=0.8, tag_name="Poison")]
 )
@@ -31,6 +31,7 @@ TAG_REGEN = Tag(
     payloads=[EffectPayload(value=2, shape=EffectShape.RECT, duration=5, tag_name="Regen")]
 )
 
+
 # --- 2. 卡牌定义工厂 ---
 
 # --- 食材卡 ---
@@ -42,10 +43,11 @@ def get_rock_mouse() -> IngredientCard:
         cost=1,
         description="虽然硬得能砸核桃，但相信我……那是肉。",
         icon="🐀",
-        base_damage=10, # 硬，伤害高
+        base_damage=10,  # 硬，伤害高
         base_block=10,  # 硬，防御高
         tags=[TAG_POISON, TAG_PETRIFY]
     )
+
 
 def get_moldy_ration() -> IngredientCard:
     return IngredientCard(
@@ -59,6 +61,7 @@ def get_moldy_ration() -> IngredientCard:
         tags=[TAG_REGEN]
     )
 
+
 def get_snake_meat() -> IngredientCard:
     return IngredientCard(
         id="ing_snake_meat",
@@ -69,6 +72,7 @@ def get_snake_meat() -> IngredientCard:
         base_damage=8,
         tags=[TAG_POISON]
     )
+
 
 def get_slime_jelly() -> IngredientCard:
     return IngredientCard(
@@ -81,6 +85,7 @@ def get_slime_jelly() -> IngredientCard:
         base_block=6
     )
 
+
 def get_hardtack() -> IngredientCard:
     return IngredientCard(
         id="ing_hardtack",
@@ -91,6 +96,7 @@ def get_hardtack() -> IngredientCard:
         base_damage=4,
         base_block=4
     )
+
 
 # --- 技法卡 ---
 
@@ -107,6 +113,7 @@ def get_tech_chop() -> TechCard:
         )
     )
 
+
 def get_tech_stir_fry() -> TechCard:
     return TechCard(
         id="tech_stir_fry",
@@ -117,9 +124,10 @@ def get_tech_stir_fry() -> TechCard:
         modifier=TechModifier(
             name="爆炒锅气",
             damage_multiplier=2.5,
-            block_multiplier=0.0 # 爆炒不产生护盾
+            block_multiplier=0.0  # 爆炒不产生护盾
         )
     )
+
 
 def get_tech_plating() -> TechCard:
     return TechCard(
@@ -131,9 +139,10 @@ def get_tech_plating() -> TechCard:
         modifier=TechModifier(
             name="摆盘艺术",
             block_multiplier=2.0,
-            damage_multiplier=0.5 # 牺牲伤害
+            damage_multiplier=0.5  # 牺牲伤害
         )
     )
+
 
 # --- 动作卡 ---
 
@@ -145,8 +154,9 @@ def get_act_taste() -> ActionCard:
         description="抽 2 张牌。",
         icon="👅",
         draw_cards=2,
-        is_exhaust=True # 尝一口就没了
+        is_exhaust=True  # 尝一口就没了
     )
+
 
 def get_act_water() -> ActionCard:
     return ActionCard(
@@ -159,6 +169,7 @@ def get_act_water() -> ActionCard:
         is_exhaust=True
     )
 
+
 # --- 3. 初始牌库 ---
 
 def get_starter_deck() -> List[Card]:
@@ -168,14 +179,14 @@ def get_starter_deck() -> List[Card]:
     deck.extend([get_snake_meat() for _ in range(3)])
     deck.extend([get_slime_jelly() for _ in range(2)])
     deck.extend([get_hardtack() for _ in range(2)])
-    
+
     # 3张技法
     deck.append(get_tech_chop())
     deck.append(get_tech_chop())
     deck.append(get_tech_plating())
-    
+
     # 2张动作
     deck.append(get_act_taste())
     deck.append(get_act_water())
-    
+
     return deck
