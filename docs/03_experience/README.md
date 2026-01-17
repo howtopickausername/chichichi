@@ -11,9 +11,6 @@
 
 ## Experience & Best Practices
 
-*   [2023 UI Refactoring Guide](2023_UI_Refactoring_Guide.md)
-*   [2023 Streamlit HTML Rendering & DRY Guide](2023_Streamlit_HTML_Rendering_Guide.md)
-    *   **关键词**: Streamlit, Markdown, HTML Rendering, DRY, Utilities
-    *   **核心内容**: 
-        1. 避免 Streamlit Markdown 渲染陷阱 (缩进解析为代码块)。
-        2. 代码复用 (DRY): 集中化 HTML 清理函数。
+*   **[2023 UI Refactoring Guide](./2023_UI_Refactoring_Guide.md)**: UI 重构指南。
+*   **[2023 Streamlit HTML Rendering Guide](./2023_Streamlit_HTML_Rendering_Guide.md)**: Streamlit HTML 渲染指南。
+*   **[2023 UI Redesign Workflow](./2023_UI_Redesign_Workflow.md)**: 从设计思维到 View Model 模式的 UI 重构全流程复盘。
