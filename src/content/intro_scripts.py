@@ -1,20 +1,16 @@
 from typing import Protocol
-import copy
+
 import streamlit as st
 
 from core.gamedata import (
-    get_rock_mouse, 
-    get_moldy_ration, 
-    get_tech_chop, 
-    get_tech_stir_fry,
-    get_starter_deck
+    get_rock_mouse,
+    get_moldy_ration,
+    get_tech_chop,
+    get_tech_stir_fry
 )
 from core.mechanics import BattleState, start_battle
-from core.cards import TechModifier
-
-from ui.components.common import ui_narrative, ui_dialogue, ui_system_msg
-from ui.components.inventory import render_ingredient_card
 from ui.components.card_ui import render_card
+from ui.components.common import ui_narrative, ui_dialogue, ui_system_msg
 from ui.pages.battle import render_battle
 
 

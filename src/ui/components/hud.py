@@ -1,6 +1,4 @@
 import random
-import re
-from textwrap import dedent
 
 import plotly.graph_objects as go
 import streamlit as st
@@ -9,6 +7,7 @@ from plotly.subplots import make_subplots
 import core.text_resource as txt
 from core.mechanics import BattleState
 from ui.components.common import clean_html
+
 
 def _render_stat_box(label: str, value: str, icon: str, color: str = "#fff"):
     """Inside helper for stats"""

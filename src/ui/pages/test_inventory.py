@@ -1,6 +1,6 @@
 import streamlit as st
 
-from core.cards import IngredientCard, Tag, CardType
+from core.cards import IngredientCard, Tag
 from ui.components.common import ui_system_msg
 from ui.components.inventory import render_ingredient_card
 
