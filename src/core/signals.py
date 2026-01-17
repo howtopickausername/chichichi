@@ -130,6 +130,15 @@ class Signal:
     def rect(start: int, duration: int, value: float, name="rect") -> 'Signal':
         end_time = start + duration
         return Signal(lambda t: value if start <= t < end_time else 0.0, name)
+
+    @staticmethod
+    def step(start: int, value: float, name="step") -> 'Signal':
+        """
+        阶跃信号 (Step Function):
+        f(t) = value if t >= start else 0.0
+        用于构建存量 (Stock) 属性，如 HP、积累的毒素层数。
+        """
+        return Signal(lambda t: value if t >= start else 0.0, name)
         
     @staticmethod
     def decay(start: int, initial_value: float, decay_rate: float, threshold: float = 0.1, name="decay") -> 'Signal':

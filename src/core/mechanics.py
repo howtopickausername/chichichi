@@ -1,344 +1,278 @@
 import copy
+import random
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
-from core.gamedata import Ingredient, IngredientTag, KnifeTech, CookTech
 from core.signals import Signal
+from core.cards import Card, IngredientCard, TechCard, ActionCard, CardType, EffectPayload, EffectShape, TechModifier
 
-
-@dataclass
-class CookingLog:
-    """烹饪过程日志"""
-    source_tag: Optional[IngredientTag] # 原Tag (None表示新增)
-    result_tag: Optional[IngredientTag] # 结果Tag (None表示被移除)
-    action: str  # "removed" | "kept" | "added" | "transformed"
-    reason: str  # "过滤: 不符合显性" 等
-
-
-# --- 1. 烹饪逻辑 (Process) ---
-
-def process_ingredient(ingredient: Ingredient, knife_tech: KnifeTech, cook_tech: CookTech):
-    """
-    根据刀工和烹饪法，处理食材中的 Tag 列表。
-    :param knife_tech: 刀工技术对象 (struct)
-    :param cook_tech: 烹饪技术对象 (struct)
-    :return: (List[IngredientTag], int_duration, List[CookingLog])
-    """
-    processed_tags = []
-    logs: List[CookingLog] = []
-    
-    # 2. 获取属性 (Properties)
-    duration = knife_tech.duration
-
-    # 3. 辅助函数：根据策略过滤 Tag
-    def check_tag_survival(t: IngredientTag) -> tuple[bool, str]:
-        """检查 Tag 是否保留，返回 (是否保留, 原因)"""
-        mode = cook_tech.strategy
-        
-        if mode == "PURE":
-            # 爆炒：只保留正面显性。移除负面 或 隐性。
-            if t.is_hidden: 
-                return False, "隐性特性被过滤"
-            if t.tag.polarity < 0: 
-                return False, "高温烧毁了负面杂质"
-            return True, "保留精华"
-            
-        elif mode == "ALL":
-            # 慢炖：全部激活
-            return True, "完整释放"
-            
-        elif mode == "VISIBLE":
-            # 凉拌：只保留显性
-            if t.is_hidden: 
-                return False, "未激活隐性特性"
-            return True, "保留"
-            
-        return True, "默认保留" 
-
-    # 4. 遍历并处理
-    for t in ingredient.tags:
-        # 深拷贝以隔离
-        current_tag = copy.deepcopy(t)
-        
-        # A. 过滤阶段 (CookTech Effect)
-        is_kept, reason = check_tag_survival(current_tag)
-        
-        if not is_kept:
-            logs.append(CookingLog(
-                source_tag=t,
-                result_tag=None,
-                action="removed",
-                reason=reason
-            ))
-            continue
-            
-        # B. 转化/修改阶段 (目前仅简单激活)
-        # 真正复杂的逻辑可能在这里发生，比如 刀工把 Tag A 变成了 Tag B
-        # 目前逻辑比较简单：
-        
-        actions = []
-        if current_tag.is_hidden:
-            current_tag.is_active = True
-            # 如果是慢炖，隐性被激活
-            if cook_tech.strategy == "ALL":
-                actions.append("被慢炖激活")
-                logs.append(CookingLog(
-                    source_tag=t,
-                    result_tag=current_tag,
-                    action="transformed", # 从隐性不可用到可用
-                    reason="长时间烹饪激活了潜能"
-                ))
-            else:
-                 # 虽然逻辑上 active=True 但可能并未被认为是 transform，
-                 # 暂时视作 kept
-                 logs.append(CookingLog(
-                    source_tag=t,
-                    result_tag=current_tag,
-                    action="kept",
-                    reason="保留"
-                ))
-        else:
-             logs.append(CookingLog(
-                source_tag=t,
-                result_tag=current_tag,
-                action="kept",
-                reason="保留"
-            ))
-
-        processed_tags.append(current_tag)
-        
-    # TODO: 未来可以在这里添加 "Added" 逻辑，例如刀工增加新的 Tag
-        
-    return processed_tags, duration, logs
-
-
-# --- 2. 战斗状态机 (State) ---
+# --- 1. 状态定义 (State Definitions) ---
 
 @dataclass
-class Buff:
-    name: str
-    tag_data: object # 关联的Tag数据
+class ActiveBuff:
+    """运行时 Buff 实例"""
+    name: str # 显示名称
+    payload: EffectPayload
     
-    # [Signal System] 绝对时间轴支持
-    start_time: int   # Buff 生效的绝对时刻
-    duration: int     # 总持续时间
+    start_turn: int # 开始回合
+    duration: int   # 持续回合数
     
     @property
-    def end_time(self):
-        return self.start_time + self.duration
+    def end_turn(self):
+        return self.start_turn + self.duration
     
-    def get_remaining(self, current_time: int) -> int:
-        return max(0, self.end_time - current_time)
-
-    # 为了兼容旧 UI 代码 (battle.py 可能会读取 b.duration 显示剩余时间)
-    # 我们暂时不修改 duration 字段的含义(仍为总时长)，但 UI 可能需要更新以显示剩余时间
-    # 这里不做额外 hack，依靠 UI 读取 duration 属性。
-    
-    # --- 信号生成器 ---
-    
-    def get_defense_signal(self) -> Signal:
-        """生成防御信号分量"""
-        val = self.tag_data.defense_mod
-        if val <= 0: return Signal.zero()
-        # 矩形波：在 [start, end) 区间内生效
-        return Signal.rect(self.start_time, self.duration, val, f"{self.name}(Def)")
-
-    def get_attack_signal(self) -> Signal:
-        """生成攻击信号分量"""
-        val = self.tag_data.attack_mod
-        if val == 0: return Signal.zero()
-        return Signal.rect(self.start_time, self.duration, val, f"{self.name}(Atk)")
+    def get_signal(self, current_turn: int) -> Signal:
+        """根据 Payload 构建 Signal"""
+        p = self.payload
+        val = p.value
         
-    def get_dot_signal(self) -> Signal:
-        """生成 DoT 信号分量 (正数=扣血, 负数=回血)"""
-        val = self.tag_data.dot_damage
-        if val == 0: return Signal.zero()
-        return Signal.rect(self.start_time, self.duration, val, f"{self.name}(DoT)")
+        # 1. Shape 处理
+        if p.shape == EffectShape.RECT:
+            # 矩形持续
+            return Signal.rect(self.start_turn, self.duration, val, self.name)
+        elif p.shape == EffectShape.DECAY:
+            # 衰减模型
+            return Signal.decay(self.start_turn, val, p.decay_rate, threshold=0.1, name=self.name)
+        elif p.shape == EffectShape.PULSE:
+            # 脉冲模型 (通常 Buff 不会是 Pulse，除非是延迟生效的一次性效果)
+            # Pulse 往往在 delay 后生效
+            trigger_turn = self.start_turn + p.delay
+            return Signal.pulse(trigger_turn, val, self.name)
+            
+        return Signal.zero()
 
 @dataclass
 class BattleState:
-    time: int = 0
-    player_hp: int = 100
+    """
+    回合制战斗状态机 (全信号化 HP 版本)
+    """
+    turn: int = 1
+    
+    # --- 资源 ---
+    # [Signal Refactor] HP 是一个信号树
     player_max_hp: int = 100
+    _hp_signal: Signal = field(default_factory=lambda: Signal.constant(100, "MaxHP"))
+    
+    player_block: int = 0  
+    energy: int = 3
+    max_energy: int = 3
+    
+    # --- 套牌 ---
+    draw_pile: List[Card] = field(default_factory=list)
+    hand: List[Card] = field(default_factory=list)
+    discard_pile: List[Card] = field(default_factory=list)
+    exhaust_pile: List[Card] = field(default_factory=list)
+    
+    # --- 烹饪锅 (Modifiers) ---
+    pot_modifiers: List[TechModifier] = field(default_factory=list)
+    
+    # --- 持续状态 (Buffs) ---
+    active_buffs: List[ActiveBuff] = field(default_factory=list) 
+    
+    # --- Boss ---
     boss_hp: int = 200
-    boss_status: str = "发呆" # 发呆, 蓄力, 攻击
-    boss_charge_timer: int = 0
+    boss_max_hp: int = 200
+    boss_intent: str = "" 
+    boss_next_damage: int = 0 
     
-    active_buffs: List[Buff] = field(default_factory=list)
+    # --- 系统 ---
     logs: List[str] = field(default_factory=list)
-    
-    # 新增字段：待食用的餐盒 (tags, duration)
-    pending_lunch: tuple = None
-    
     is_game_over: bool = False
+    is_win: bool = False
     
-    def log(self, msg):
-        self.logs.append(f"[{self.time}s] {msg}")
+    @property
+    def player_hp(self) -> int:
+        """获取当前回合的 HP 值"""
+        # 采样信号
+        val = self._hp_signal.at(self.turn)
+        return int(val)
 
+    def mod_hp(self, delta: int, source: str):
+        """修改 HP (通过 Step 信号叠加)"""
+        if delta == 0: return
+        
+        # Step: t >= current_turn -> value
+        change_sig = Signal.step(self.turn, float(delta), f"HP_Change({source})")
+        self._hp_signal = self._hp_signal + change_sig
+
+    def log(self, msg):
+        self.logs.append(f"[T{self.turn}] {msg}")
+        
     def clone(self):
-        """创建当前状态的深拷贝，用于存档"""
         return copy.deepcopy(self)
 
-# --- Boss AI 配置 ---
-BOSS_CYCLE = 20
-BOSS_PHASE_CHARGE = 5
-BOSS_PHASE_ATTACK = 8
+# --- 2. 核心逻辑 (Mechanics) ---
 
-def get_boss_intent(t: int) -> str:
-    """获取指定时间点的 BOSS 意图"""
-    cycle_t = t % BOSS_CYCLE
-    if cycle_t == BOSS_PHASE_CHARGE:
-        return "⚠️蓄力"
-    elif cycle_t == BOSS_PHASE_CHARGE + 1 or cycle_t == BOSS_PHASE_CHARGE + 2:
-        return "⚠️.."
-    elif cycle_t == BOSS_PHASE_ATTACK:
-        return "💥核爆"
-    else:
-        return "💤"
+def start_battle(deck: List[Card]) -> BattleState:
+    """初始化战斗"""
+    state = BattleState()
+    # [Signal] 初始化 HP
+    state._hp_signal = Signal.constant(state.player_max_hp, "MaxHP")
+    
+    # 复制牌库
+    state.draw_pile = copy.deepcopy(deck)
+    random.shuffle(state.draw_pile)
+    
+    draw_cards(state, 5)
+    update_boss_intent(state)
+    return state
 
-# --- 3. 战斗逻辑 (Logic) ---
+def start_turn(state: BattleState):
+    """回合开始"""
+    state.turn += 1
+    state.energy = state.max_energy
+    state.player_block = 0 
+    state.pot_modifiers.clear() 
+    
+    resolve_dot(state)
+    
+    draw_cards(state, 5)
+    update_boss_intent(state)
+    state.log(f"--- 第 {state.turn} 回合开始 ---")
 
-def _eat_food(state: BattleState, tags: List[IngredientTag], duration: int, source_name: str, current_time: int):
-    """
-    [Internal] 吃下食物的处理逻辑
-    包含：产生日志、实例化 Buff 并标记绝对时间
-    """
-    if not tags:
-        state.log(f"😶 {source_name} 居然是空的！")
+def draw_cards(state: BattleState, count: int):
+    """抽牌逻辑"""
+    for _ in range(count):
+        if not state.draw_pile:
+            if not state.discard_pile:
+                break 
+            state.draw_pile = state.discard_pile
+            state.discard_pile = []
+            random.shuffle(state.draw_pile)
+            state.log("🔄 洗牌！")
+            
+        card = state.draw_pile.pop()
+        state.hand.append(card)
+
+def play_card(state: BattleState, card_index: int):
+    """玩家打出一张手牌"""
+    if state.is_game_over: return
+    
+    if card_index < 0 or card_index >= len(state.hand): return
+    card = state.hand[card_index]
+    
+    if state.energy < card.cost:
+        state.log(f"⚠️ 能量不足！需要 {card.cost}，拥有 {state.energy}")
         return
 
-    state.log(f"😋 摄入 [{source_name}]")
-    for itag in tags:
-        # Timestamping: 立即锁定 Buff 的绝对生命周期
-        buff = Buff(
-            name=itag.tag.name, 
-            tag_data=itag.tag,
-            start_time=current_time,
-            duration=duration
-        )
-        state.active_buffs.append(buff)
-        state.log(f"  -> 获得: {itag.tag.name} ({duration}s)")
-
-
-def next_turn(state: BattleState, pocket_food: tuple = None):
-    """
-    推演下一秒的战斗状态 (Signal Architecture)
-    Pipeline: Input -> Aggregation -> Resolution -> Integration
-    """
-    # 0. 推进时间 (Time travels forward)
-    state.time += 1
-    t = state.time
+    state.energy -= card.cost
+    state.hand.pop(card_index)
+    state.log(f"👉 打出 [{card.name}]")
     
-    # --- Step 0: 事件输入 (Input / Impulse) ---
-    
-    # 0.1 自动午餐 (Delayed Action triggered at t=1)
-    if state.time == 1 and state.pending_lunch:
-        tags, duration = state.pending_lunch
-        if tags:
-             _eat_food(state, tags, duration, "随身餐盒 (自动)", t)
-        state.pending_lunch = None
-
-    # 0.2 玩家战术口袋 (Player Action Impulse)
-    if pocket_food:
-        tags, duration = pocket_food
-        _eat_food(state, tags, duration, "战术口袋", t)
-
-    # --- Step 1: 信号聚合 (Aggregation) ---
-    # 计算 Layer 1 & 2 信号值 (Defense, Attack, DoT)
-    
-    # 1.1 维护 Buff 列表 (清理已完全过期的)
-    # 虽然 Signal 算子支持过期求值，但清理列表可优化性能和 UI 显示
-    state.active_buffs = [b for b in state.active_buffs if t < b.end_time]
-    
-    # 1.2 构建全局信号 (Signal Composition)
-    # 基础属性
-    sig_defense = Signal.constant(0.0, "BaseDef")
-    sig_attack = Signal.constant(10.0, "BaseAtk")
-    sig_dot = Signal.zero()
-    
-    # 遍历 Buffs 叠加信号
-    # Defense, Attack, DoT 全部采用 SUM 逻辑
-    for buff in state.active_buffs:
-        sig_defense = sig_defense + buff.get_defense_signal()
-        sig_attack = sig_attack + buff.get_attack_signal()
-        sig_dot = sig_dot + buff.get_dot_signal()
-    
-    # 1.3 采样 (Evaluation at t)
-    # 获取这一秒的瞬时状态值
-    val_defense = sig_defense.at(t)
-    val_attack = sig_attack.at(t)
-    val_dot = sig_dot.at(t)
-    
-    # --- Step 2: 结算 (Resolution) ---
-    # 计算 Impulse 对 State 的影响
-    
-    # 2.1 Boss AI Impulse
-    boss_cycle = t % BOSS_CYCLE
-    damage_impulse = 0
-    boss_log_prefix = ""
-
-    if boss_cycle == BOSS_PHASE_ATTACK:
-        damage_impulse = 99
-        state.boss_status = "攻击后摇"
-        boss_log_prefix = f"☄️ 核爆落下！基础伤害 {damage_impulse}"
-    elif BOSS_PHASE_CHARGE <= boss_cycle < BOSS_PHASE_ATTACK:
-        state.boss_status = "⚠️蓄力(核爆)"
-        state.log("BOSS 开始蓄力！屏幕泛红！")
-    elif boss_cycle == BOSS_PHASE_ATTACK + 1:
-        state.boss_status = "发呆"
+    # 路由效果
+    if card.type == CardType.TECH:
+        _apply_tech(state, card)
+    elif card.type == CardType.INGREDIENT:
+        _cook_ingredient(state, card)
+    elif card.type == CardType.ACTION:
+        _execute_action(state, card)
+        
+    # 卡牌去向
+    if card.is_exhaust:
+        state.exhaust_pile.append(card)
+        state.log(f"💨 [{card.name}] 消耗了")
     else:
-        # 普攻
-        if not (BOSS_PHASE_CHARGE <= boss_cycle <= BOSS_PHASE_ATTACK):
-             state.boss_status = "攻击"
-             damage_impulse = 5
-             boss_log_prefix = f"👊 普攻 -> 玩家"
-
-    # 2.2 伤害调制 (Modulation)
-    # FinalDamage = Impulse * (1 - DefenseSignal)
-    final_damage = 0
-    if damage_impulse > 0:
-        # New Formula: Defense Factor = Def / (100 + Def)
-        safe_defense = max(0.0, val_defense)
-        defense_factor = safe_defense / (100.0 + safe_defense)
+        state.discard_pile.append(card)
         
-        final_damage = int(damage_impulse * (1.0 - defense_factor))
-        
-        # 详细日志
-        log_msg = f"{boss_log_prefix}"
-        if defense_factor > 0.01:
-            log_msg += f" (Def:{int(safe_defense)} -> 减伤 {int(defense_factor*100)}%)"
-            # TODO: 如果需要，可以调用 sig_defense.explain(t) 打印防御来源
-        log_msg += f" -> -{final_damage} HP"
-        state.log(log_msg)
-
-    # 2.3 玩家攻击 Impulse
-    if val_attack > 0:
-        actual_atk = int(val_attack)
-        state.boss_hp -= actual_atk
-        state.log(f"⚔️ 玩家攻击 -> BOSS: -{actual_atk} (剩余HP: {state.boss_hp})")
-
-
-    # --- Step 3: 积分与更新 (Integration) ---
-    # Update Stocks (HP)
-    
-    # 3.1 应用伤害
-    state.player_hp -= final_damage
-    
-    # 3.2 应用 DoT (Net Flow)
-    if val_dot != 0:
-        flow = int(val_dot)
-        if flow > 0:
-            state.player_hp -= flow
-            state.log(f"受到持续伤害: -{flow}")
-        else:
-            heal = abs(flow)
-            state.player_hp = min(state.player_max_hp, state.player_hp + heal)
-            state.log(f"生命恢复: +{heal}")
-
-    # 3.3 死亡判定
-    if state.player_hp <= 0:
-        state.player_hp = 0
+    # 检查胜利
+    if state.boss_hp <= 0:
+        state.boss_hp = 0
+        state.is_win = True
         state.is_game_over = True
-        state.log("💀 玩家倒下了...")
+        state.log("🎉 胜利！BOSS 被击败！")
 
-    return state
+def end_turn(state: BattleState):
+    """回合结束"""
+    state.log("--- 回合结束 ---")
+    
+    while state.hand:
+        c = state.hand.pop()
+        state.discard_pile.append(c)
+        
+    resolve_boss_action(state)
+    
+    # 检查死亡
+    if state.player_hp <= 0:
+        state.is_game_over = True
+        state.log("💀 失败... 你成为了食材。")
+        return
+        
+    start_turn(state)
+
+# --- 3. 内部效果实现 ---
+
+def _apply_tech(state: BattleState, card: TechCard):
+    mod = card.modifier
+    state.pot_modifiers.append(mod)
+    state.log(f"🔥 锅内环境变更: {mod.name}")
+
+def _cook_ingredient(state: BattleState, card: IngredientCard):
+    """处理食材卡"""
+    
+    final_damage = card.base_damage
+    final_block = card.base_block
+    
+    # Modifiers 结算
+    damage_mult = 1.0
+    block_mult = 1.0
+    
+    for mod in state.pot_modifiers:
+        damage_mult *= mod.damage_multiplier
+        block_mult *= mod.block_multiplier
+    
+    final_damage = int(final_damage * damage_mult)
+    final_block = int(final_block * block_mult)
+    
+    # 结算
+    if final_damage > 0:
+        state.boss_hp -= final_damage
+        state.log(f"💥 造成 {final_damage} 点伤害!")
+        
+    if final_block > 0:
+        state.player_block += final_block
+        state.log(f"🛡️ 获得 {final_block} 点护甲")
+        
+    state.pot_modifiers.clear()
+
+def _execute_action(state: BattleState, card: ActionCard):
+    if card.draw_cards > 0:
+        state.log(f"🃏 抽 {card.draw_cards} 张牌")
+        draw_cards(state, card.draw_cards)
+        
+    if card.gain_energy > 0:
+        state.energy += card.gain_energy
+        state.log(f"⚡ 获得 {card.gain_energy} 能量")
+
+# --- 4. 辅助与 Boss 逻辑 ---
+
+def update_boss_intent(state: BattleState):
+    cycle = state.turn % 3
+    if cycle == 0:
+        state.boss_intent = "蓄力"
+        state.boss_next_damage = 0
+    elif cycle == 1:
+        state.boss_intent = "攻击"
+        state.boss_next_damage = 15
+    else:
+        state.boss_intent = "重击"
+        state.boss_next_damage = 25
+
+def resolve_boss_action(state: BattleState):
+    dmg = state.boss_next_damage
+    if dmg > 0:
+        blocked = min(state.player_block, dmg)
+        real_dmg = dmg - blocked
+        
+        # [Signal] 应用伤害到信号树
+        state.mod_hp(-real_dmg, "BOSS攻击")
+        
+        log = f"BOSS 造成 {dmg} 点伤害"
+        if blocked > 0: log += f" (抵消 {blocked})"
+        if real_dmg > 0: log += f" -> 受到 {real_dmg} 伤害"
+        state.log(log)
+    else:
+        state.log("BOSS 正在调整姿态...")
+
+def resolve_dot(state: BattleState):
+    # MVP 暂保留空实现
+    pass
