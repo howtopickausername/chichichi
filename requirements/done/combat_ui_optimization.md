@@ -1,7 +1,7 @@
 # 战斗界面 UX/UI 优化需求文档
 
 **创建日期**: 2023-10-24
-**状态**: 🟡 进行中 (In Progress)
+**状态**:  进行中 (Done)
 **负责人**: Product Manager & Dev Team
 
 ## 1. 背景 (Context)
