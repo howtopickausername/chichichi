@@ -3,28 +3,52 @@
 This directory contains the **Pure Python** game logic. 
 **STRICT RULE**: NO `streamlit`, `ui`, or widget imports allowed.
 
-## 1. The Signal System (`signals.py`)
-The heart of the battle system. Attributes are not static; they are aggregated from sources over time.
+## 1. Battle System: Card-Based Turn Logic
+The battle system has been refactored from a real-time simulation to a **Turn-based Card Game** (inspired by Slay the Spire).
 
-### Pipeline
-1.  **Sources**: `Buff` objects or Base Stats.
-2.  **Signals**: Sources emit `Signal` objects (e.g., `Signal.rect(value, start, duration)`).
-3.  **Aggregation**: `Signal.aggregate(signals, t)` calculates the net value at time `t`.
-    *   Example: `Attack(t) = Base + Buff_A(t) + Buff_B(t)`
-4.  **Resolution**: Logic determines the effect (Damage, Heal) based on aggregated values.
+### Core Concepts
+*   **Turn-Based**: Game progresses in phases (Player Turn -> Enemy Turn). The concept of `time` (seconds) is replaced by `turn` index.
+*   **Energy**: The resource for playing cards. Resets every turn.
+*   **The Pot (Modifier Stack)**: A central buffer that accumulates effects from **Tech Cards** to be applied to the next **Ingredient Card**.
 
-### Key Classes
-*   `Signal`: Functional representation of values over time. Supports operators.
-*   `Buff`: A container for Signals (e.g., "Poison" is a Buff emitting a negative HP signal).
+### The Loop (`mechanics.py`)
+1.  **Start Turn**: Draw cards, reset Energy, `clear_pot()`.
+2.  **Player Phase**: 
+    *   Play **Tech Card** -> Adds `Modifier` to `state.pot`.
+    *   Play **Ingredient Card** -> Consumes `state.pot` -> Calculates finalized Tags -> Applies Effect.
+    *   Play **Action Card** -> Manipulate State directly (Draw, Energy, Discard).
+3.  **End Turn**: Discard hand, Trigger End-of-Turn effects (DoT).
+4.  **Enemy Phase**: Boss executes their Declared Intent.
 
-## 2. Mechanic Implementation (`mechanics.py`)
+## 2. Card Architecture (`cards.py`)
+Everything in the player's deck is a `Card` object.
+
+| Card Type | Base Class | Function | Metadata |
+| :--- | :--- | :--- | :--- |
+| **Ingredient** | `IngredientCard` | The payload (Damage/Heal). | Contains `List[IngredientTag]`. Base Stats. |
+| **Tech** | `TechCard` | The modifier. | Contains `Modifier` effects (e.g., "Remove Negatives", "x2 Damage"). |
+| **Action** | `ActionCard` | Utility/Control. | Draw, Energy, Discard, Feed. |
+
+## 3. The Signal System (`signals.py`)
+*Status: Retained but Adapted.*
+
+While the game is turn-based, the `Signal` architecture is excellent for calculating complex attribute layers.
+*   **Usage**: Calculating finalized values of Tags after modifiers.
+*   **Adaptation**: Time `t` now represents `Turn Index`.
+*   **Buffs**: Effects like "Poison" are `Signal.decay(start_turn, ...)` or `Signal.rect(...)`.
+
+## 4. Mechanic Implementation (`mechanics.py`)
 Holds the `BattleState` and executing logic.
 
-*   **BattleState**: The Data Class holding HP, Time, List[Buff].
-*   **Time**: `state.time` is absolute. Increments via game loops.
-*   **Action Resolution**: Methods here take inputs and return **Result Logs**, they do NOT render text.
+*   **BattleState**: 
+    *   `deck`, `hand`, `discard`: Card piles.
+    *   `energy`, `max_energy`: Resources.
+    *   `pot_modifiers`: List of active modifiers waiting for an ingredient.
+    *   `active_buffs`: Long-term status effects on Player/Boss.
+*   **Action Resolution**: 
+    *   `play_card(state, card, target)`: The main entry point for user interaction.
 
-## 3. Cooking Logic
-*   **Ingredients**: Have `IngredientTag`s.
-*   **Process**: `process_ingredient(ingredient, knife, heat)` -> `Result`.
-*   **Tags**: Logic checks tags to determine success (e.g., "Meat" needs "Chopping").
+## 5. Cooking Logic (Simplified)
+*   **Old Way**: Select Knife -> Select Heat -> Wait Time -> Eat.
+*   **New Way**: Play `Tech Card` (Knife/Heat) -> Play `Ingredient Card` (Eat).
+*   The logic of "filtering tags" is now encapsulated in specific Tech Cards (e.g., a "Fillet" card removes negative tags).
