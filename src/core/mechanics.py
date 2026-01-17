@@ -1,10 +1,11 @@
 import copy
 import random
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from typing import List
 
-from core.signals import Signal
 from core.cards import Card, IngredientCard, TechCard, ActionCard, CardType, EffectPayload, EffectShape, TechModifier
+from core.signals import Signal
+
 
 # --- 1. 状态定义 (State Definitions) ---
 

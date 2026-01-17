@@ -1,9 +1,9 @@
 from typing import List
+
 from core.cards import (
-    Card, IngredientCard, TechCard, ActionCard, 
-    CardType, Tag, EffectPayload, EffectShape, TechModifier
+    Card, IngredientCard, TechCard, ActionCard,
+    Tag, EffectPayload, EffectShape, TechModifier
 )
-import core.text_resource as T
 
 # --- 1. Tag 定义 ---
 

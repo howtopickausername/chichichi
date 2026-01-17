@@ -1,150 +1,181 @@
 import streamlit as st
 
-from core import mechanics, gamedata
+from core import mechanics
+from core.cards import Card, CardType, IngredientCard, TechCard, ActionCard
 from core.flow import GameFlow
 from core.mechanics import BattleState
 from ui.components.common import ui_system_msg
-from ui.components.cooking import render_food_config
 
 
 def render_battle():
-    # --- Sidebar: 仅保留辅助功能 ---
+    # --- Sidebar: 调试菜单 ---
     with st.sidebar:
-        st.title("⚙️ 系统菜单")
-        if st.button("🏠 返回标题"):
+        st.title("⚙️ Debug Menu")
+        if st.button("🏠 Force Return Title"):
             GameFlow.start_new_game()
+        
+        st.divider()
+        st.write("Debug State:")
+        if "battle_state" in st.session_state:
+            s = st.session_state.battle_state
+            st.write(f"Turn: {s.turn}")
+            st.write(f"Phase: Player")
 
-    history = st.session_state.history
+    # 1. 获取状态
     state = st.session_state.battle_state
 
-    # 使用 Tabs 分离关注点
-    tab_battle, tab_pocket, tab_lunch = st.tabs(["⚔️ 战斗 (Main)", "🎒 战术口袋 (Pocket)", "🍱 后勤饭盒 (Lunch)"])
+    # 2. 检查游戏结束
+    if state.is_game_over:
+        render_game_over(state)
+        return
 
-    # --- 1. 先渲染配置 Tab，以便获取当前配置数据给战斗页使用 ---
-
-    with tab_lunch:
-        ui_system_msg("💡 饭盒里的食物会在 **每回合开始时** 自动食用。适合放置持续回血或叠甲的 Buff。", "concept")
+    # 3. 布局：分为 Top(Boss), Middle(Pot), Bottom(Player)
+    
+    # --- TOP: BOSS AREA ---
+    with st.container():
+        c1, c2 = st.columns([1, 3])
+        with c1:
+            st.image("https://api.dicebear.com/9.x/bottts-neutral/svg?seed=Boss", width=100)
         
-        # 选择食材
-        l_ing_key = "lunch_select_ing"
-        l_ing_options = list(gamedata.ALL_INGREDIENTS.keys())
-        l_ing_name = st.selectbox("选择饭盒食材", l_ing_options, key=l_ing_key)
+        with c2:
+            st.subheader(f"BOSS (HP: {state.boss_hp}/{state.boss_max_hp})")
+            
+            # HP Bar
+            boss_pct = max(0.0, min(1.0, state.boss_hp / state.boss_max_hp))
+            st.progress(boss_pct)
+            
+            # Intent Display
+            intent_icon = "⚔️" if state.boss_next_damage > 0 else "💤"
+            dmg_text = f"{state.boss_next_damage} DMG" if state.boss_next_damage > 0 else "Prepare"
+            st.info(f"**Intent**: {intent_icon} {state.boss_intent} ({dmg_text})")
+            
+    st.divider()
+
+    # --- MIDDLE: THE POT (Modifiers) ---
+    with st.container():
+        st.markdown("### 🥘 The Pot (Active Modifiers)")
         
-        lunch_ing = gamedata.ALL_INGREDIENTS[l_ing_name]() # 实例化
-        
-        lunch_k, lunch_c, lunch_tags, lunch_duration, lunch_logs = render_food_config(lunch_ing, "lunch", "饭盒配置")
-
-        from ui.components.cooking import render_cooking_result
-        if lunch_k and lunch_c:
-             render_cooking_result(lunch_ing, lunch_k, lunch_c, lunch_tags, lunch_duration, lunch_logs)
-
-        # 数据同步：如果是第0回合，强制更新 pending_lunch
-        if state.time == 0:
-            state.pending_lunch = (lunch_tags, lunch_duration)
-
-    with tab_pocket:
-        ui_system_msg("💡 战术口袋是你的 **主动手牌**。在战斗 Tab 点击 [战术口袋] 时生效。", "concept")
-        
-        # 选择食材
-        p_ing_key = "pocket_select_ing"
-        p_ing_options = list(gamedata.ALL_INGREDIENTS.keys())
-        # 默认选中一个如果不为空
-        p_ing_name = st.selectbox("选择战术口袋食材", p_ing_options, key=p_ing_key)
-        
-        pocket_ing = gamedata.ALL_INGREDIENTS[p_ing_name]()
-        
-        pocket_k, pocket_c, pocket_tags, pocket_duration, pocket_logs = render_food_config(pocket_ing, "pocket", "口袋配置")
-
-        from ui.components.cooking import render_cooking_result
-        if pocket_k and pocket_c:
-             render_cooking_result(pocket_ing, pocket_k, pocket_c, pocket_tags, pocket_duration, pocket_logs)
-
-    # --- 2. 渲染战斗主界面 ---
-    with tab_battle:
-        # HUD 区
-        c_time, c_boss, c_player = st.columns([1, 2, 2])
-
-        with c_time:
-            st.metric("⏱️", f"{state.time}s")
-
-        with c_boss:
-            intent = mechanics.get_boss_intent(state.time + 1)
-            st.write(f"🔴 **BOSS** | ⚠️ **{intent}**")
-            boss_pct = max(0.0, min(1.0, state.boss_hp / 200))
-            st.progress(boss_pct, f"{state.boss_hp}")
-
-        with c_player:
-            st.write(f"🟢 **Player**")
-            hp_pct = max(0.0, min(1.0, state.player_hp / state.player_max_hp))
-            st.progress(hp_pct, f"{state.player_hp}")
-
-        # Buff
-        if state.active_buffs:
-            # 信号系统更新：使用 get_remaining 计算剩余时间
-            buff_texts = [f"`{b.name}({b.get_remaining(state.time)}s)`" for b in state.active_buffs]
-            st.markdown(" ".join(buff_texts))
+        if not state.pot_modifiers:
+            st.caption("The pot is clean. Add ingredients directly or use Tech to spice it up.")
         else:
-            ui_system_msg("No Active Buffs", "concept")
+            # 使用横向排列展示锅里的 Modifier
+            cols = st.columns(len(state.pot_modifiers) + 1)
+            for i, mod in enumerate(state.pot_modifiers):
+                with cols[i]:
+                    st.success(f"**{mod.name}**\n\n×{mod.damage_multiplier} DMG")
+    
+    st.divider()
 
-        st.divider()
+    # --- BOTTOM: PLAYER AREA ---
+    with st.container():
+        # Player Stats
+        p_c1, p_c2, p_c3 = st.columns(3)
+        with p_c1:
+            st.metric("❤️ HP", f"{state.player_hp}/{state.player_max_hp}")
+        with p_c2:
+            st.metric("🛡️ Block", f"{state.player_block}")
+        with p_c3:
+            # Energy Visualization
+            e_str = "🔵" * state.energy + "⚪" * (state.max_energy - state.energy)
+            st.metric("⚡ Energy", f"{state.energy}/{state.max_energy}", delta=None)
+            st.caption(e_str)
 
-        if not state.is_game_over:
-            # Action Buttons
-            act_col1, act_col2 = st.columns([2, 1], gap="small")
-            with act_col1:
-                # 生成动态按钮文本
-                pocket_desc = " ".join([t.tag.name for t in pocket_tags]) if pocket_tags else "空"
-                btn_label = f"🥡 战术口袋\n({pocket_desc})"
-
-                if st.button(btn_label, type="primary", use_container_width=True):
-                    history.append(state.clone())
-                    st.session_state.battle_state = mechanics.next_turn(state,
-                                                                        pocket_food=(pocket_tags, pocket_duration))
-                    st.rerun()
-
-            with act_col2:
-                if st.button("⏩ 空过\n(Wait)", use_container_width=True):
-                    history.append(state.clone())
-                    st.session_state.battle_state = mechanics.next_turn(state, pocket_food=None)
-                    st.rerun()
-
-            # 配置提示
-            if not pocket_tags:
-                ui_system_msg("👉 口袋空空如也。去 **[🎒 战术口袋]** 标签页配置你的下一餐！", "info")
-
-            st.markdown("---")
-
-            # C. 辅助操作
-            sub_c1, sub_c2 = st.columns(2)
-            with sub_c1:
-                if st.button("⏪ 撤回 (Undo)", use_container_width=True):
-                    if history:
-                        st.session_state.battle_state = history.pop()
-                        st.rerun()
-            with sub_c2:
-                if st.button("🔄 重置 (Reset)", use_container_width=True):
-                    st.session_state.battle_state = BattleState()
-                    st.session_state.history = []
-                    st.rerun()
-
+        st.markdown("#### 🃏 Hand")
+        
+        if not state.hand:
+            st.caption("No cards in hand.")
         else:
-            # 战斗结束，检查胜负
-            if state.player_hp <= 0:
-                ui_system_msg("💀 胜负已分：你倒下了...", "error")
-                if st.button("重新挑战", type="primary", use_container_width=True):
-                    st.session_state.battle_state = BattleState()
-                    st.session_state.history = []
-                    st.rerun()
-            elif state.boss_hp <= 0:
-                # TODO: Mechanics里还没判定 Boss 死亡，临时在这用 HP<=0 判断
-                # 如果有 on_battle_finish 回调，应该在这里触发
-                # 这里我们直接调用 GameFlow
-                ui_system_msg("🎉 胜利！", "success")
-                st.balloons()
-                if st.button("前往营地", type="primary", use_container_width=True):
-                    GameFlow.battle_victory_to_camp()
+            # 渲染手牌
+            # Streamlit 的 Columns 不能太多，如果手牌很多可能需要换行
+            # 这里简单处理，假设手牌上限 10 张，分行显示
+            
+            row1 = st.columns(5)
+            row2 = st.columns(5)
+            all_cols = row1 + row2
+            
+            for i, card in enumerate(state.hand):
+                if i >= 10: break # Safety break
+                
+                with all_cols[i]:
+                    render_card(state, card, i)
 
-    # --- 3. 日志区 (全局) ---
-    with st.expander("📜 战斗日志 (Logs)", expanded=False):
-        for msg in reversed(state.logs):
-            st.text(msg)
+    st.divider()
+    
+    # --- FOOTER: CONTROLS & LOGS ---
+    f_c1, f_c2 = st.columns([1, 3])
+    with f_c1:
+        st.write(f"📚 Deck: {len(state.draw_pile)}")
+        st.write(f"🗑️ Discard: {len(state.discard_pile)}")
+        
+        if st.button("End Turn ⏳", type="primary", use_container_width=True):
+            mechanics.end_turn(state)
+            st.rerun()
+            
+    with f_c2:
+        with st.expander("📜 Battle Logs", expanded=True):
+            # 显示最近 5 条日志
+            for log in reversed(state.logs[-5:]):
+                st.text(log)
+
+
+def render_card(state: BattleState, card: Card, index: int):
+    """渲染单张卡牌"""
+    
+    # 样式配置
+    border_color = "#ccc"
+    bg_color = "#f0f2f6"
+    emoji = card.icon
+    
+    if card.type == CardType.INGREDIENT:
+        border_color = "#ffcccc" # Reddish
+        type_lbl = "Ingredient"
+    elif card.type == CardType.TECH:
+        border_color = "#ccffcc" # Greenish
+        type_lbl = "Tech"
+    elif card.type == CardType.ACTION:
+        border_color = "#ccccff" # Blueish
+        type_lbl = "Action"
+    else:
+        type_lbl = "Card"
+        
+    # Card Container
+    with st.container(border=True):
+        st.markdown(f"**{emoji} {card.name}**")
+        st.caption(f"{card.cost} Energy | {type_lbl}")
+        
+        # Description Construction
+        desc = card.description
+        if not desc:
+            if isinstance(card, IngredientCard):
+                desc = f"DMG: {card.base_damage} | BLK: {card.base_block}"
+                if card.tags:
+                    desc += "\n" + ", ".join([f"[{t.name}]" for t in card.tags])
+            elif isinstance(card, TechCard):
+                desc = f"Mod: {card.modifier.name}"
+            elif isinstance(card, ActionCard):
+                if card.draw_cards: desc = f"Draw {card.draw_cards}"
+                if card.gain_energy: desc = f"Energy +{card.gain_energy}"
+        
+        st.markdown(f"<small>{desc}</small>", unsafe_allow_html=True)
+        
+        # Play Button
+        can_play = state.energy >= card.cost
+        if st.button("Play", key=f"play_{state.turn}_{index}_{card.id}", disabled=not can_play, use_container_width=True):
+            mechanics.play_card(state, index)
+            st.rerun()
+
+
+def render_game_over(state: BattleState):
+    st.title("Battle Ended")
+    
+    if state.is_win:
+        ui_system_msg("🎉 VICTORY! The dish is served!", "success")
+        st.balloons()
+        if st.button("Return to Camp"):
+            GameFlow.battle_victory_to_camp()
+    else:
+        ui_system_msg("💀 DEFEAT... You became the ingredient.", "error")
+        if st.button("Try Again"):
+            # Reset logic should be in GameFlow or here
+            # For MVP, simpler to just start new game or reset state
+            GameFlow.start_new_game()

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
-from typing import List, Optional, Protocol, Callable, Dict, Union
 from enum import Enum, auto
+from typing import List
+
 
 # --- 1. 基础 Enums & Payloads ---
 

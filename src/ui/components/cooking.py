@@ -2,7 +2,6 @@ import streamlit as st
 
 from core import gamedata, mechanics
 from core.gamedata import Ingredient
-from ui.components.common import ui_system_msg
 from ui.components.inventory import render_ingredient_card
 
 

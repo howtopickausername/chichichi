@@ -1,5 +1,5 @@
-from typing import Callable, Union, List, Optional
 from dataclasses import dataclass
+from typing import Callable, Union, List
 
 # 信号值的类型定义
 SignalValue = float
