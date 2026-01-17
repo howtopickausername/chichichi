@@ -29,6 +29,18 @@
 ### 2.2 组件 (`components/`)
 可重用的 UI 块。
 
+*   **HTML 清理 (`common.clean_html`)**: Streamlit 的 Markdown 解析器对多行字符串的缩进敏感（容易误判为代码块）。所有自定义 HTML 组件**必须**经过 `clean_html` 处理后再渲染，以保证在代码中可以保留清晰的缩进结构，同时输出压缩后的 HTML。
+*   **卡片渲染管线 (`card_ui.py`)**: 
+    *   **问题**: 我们有多种卡片类型 (`Ingredient`, `Tech`, `Action`)，它们的数据结构不同，但 UI 表现需要统一。
+    *   **方案 (View Model)**: 引入 `CardView` 中间层。
+        *   Pipeline: `Raw Data (Entity)` -> `Converter (_card_to_view)` -> `View Model (CardView)` -> `Renderer (HTML)`。
+        *   这种分离确保了新的卡片类型只需适配 View Model 即可接入现有 UI，无需修改渲染核心代码。
+
+### 2.3 HUD 与 视觉覆盖层 (`hud.py`)
+为了在复杂的背景图上保证文字可读性，我们采用了 **"CSS Overlay"** 策略，而非 Plotly 图表。
+*   **What**: 使用半透明的深色 HTML `div` 包裹关键数值（生命值、状态）。
+*   **Why**: 原生 Streamlit 组件（如 `st.metric`）无法自定义背景色，容易融入背景。Plotly 虽然强大但加载慢且风格难以与 HTML 界面完全统一。
+
 ## 3. 样式 (`styles.py`)
 集中式 CSS 注入。
 *   在 `app.py` 启动时调用 `load_css()`。
@@ -36,3 +48,7 @@
 
 ## 4. 状态安全
 *   切勿在页面渲染函数内部初始化复杂状态（如 `BattleState`）。它必须在渲染之前存在（在 `app.py` 中初始化）。
+
+## 5. 本地化与文本 (`Localization`)
+*   **核心原则**: UI 仅负责展示。所有的界面文本常量（如 "HP", "Deck"）应从 `src/core/text_resource.py` 导入。
+*   **好处**: 实现了 UI 代码与文案的解耦，方便统一修改术语或进行多语言扩展。
