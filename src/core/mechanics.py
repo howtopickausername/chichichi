@@ -297,14 +297,16 @@ def next_turn(state: BattleState, pocket_food: tuple = None):
     # FinalDamage = Impulse * (1 - DefenseSignal)
     final_damage = 0
     if damage_impulse > 0:
-        # Cap defense at 100%
-        defense_factor = min(1.0, val_defense)
+        # New Formula: Defense Factor = Def / (100 + Def)
+        safe_defense = max(0.0, val_defense)
+        defense_factor = safe_defense / (100.0 + safe_defense)
+        
         final_damage = int(damage_impulse * (1.0 - defense_factor))
         
         # 详细日志
         log_msg = f"{boss_log_prefix}"
-        if defense_factor > 0:
-            log_msg += f" (减伤 {int(defense_factor*100)}%)"
+        if defense_factor > 0.01:
+            log_msg += f" (Def:{int(safe_defense)} -> 减伤 {int(defense_factor*100)}%)"
             # TODO: 如果需要，可以调用 sig_defense.explain(t) 打印防御来源
         log_msg += f" -> -{final_damage} HP"
         state.log(log_msg)

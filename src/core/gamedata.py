@@ -50,9 +50,9 @@ class Ingredient:
 TAG_PETRIFY = Tag(
     name="石化", 
     icon="🗿", 
-    description="无法行动，受到的伤害降低 90%。", 
+    description="无法行动，防御力大幅提升(+900)。", 
     polarity=-1,
-    defense_mod=0.9
+    defense_mod=900.0
 )
 
 TAG_POISON = Tag(
