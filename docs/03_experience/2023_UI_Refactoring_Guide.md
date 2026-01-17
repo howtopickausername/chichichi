@@ -1,66 +1,76 @@
-## 最佳实践：UI 组件演进与重构经验
+## UI 架构与代码重构标准 (UI Architecture & Refactoring Standards)
 
-**关键词**: `UI Architecture`, `Refactoring`, `Streamlit`, `Component Design`, `Naming Convention`
-
----
-
-### 1. 遇到的问题
-
-在项目初期向中期过渡的阶段，我们在 UI 组件层遇到了典型的"成长痛"：
-
-1.  **废弃代码残留 (`cooking.py`)**: 
-    *   随着核心数据结构（`gamedata`）的升级，旧的展示逻辑被新的 `IngredientCard` 取代。
-    *   但旧文件 `cooking.py` 未被及时清理，导致项目中存在两套数据映射逻辑（一套硬编码字典，一套动态对象属性），造成维护困扰。
-2.  **职责耦合 (`card_ui.py`)**: 
-    *   `render_card` 函数随着卡片类型增加（Ingredient, Tech, Action），内部充斥了大量 `if-else` 判断。
-    *   同一个函数既负责**拼装复杂的 HTML 字符串**（View），又负责**处理 Streamlit 按钮事件与状态校验**（Interaction），导致代码难以阅读且难以拆分测试。
-3.  **命名限制复用 (`ui_item_box`)**: 
-    *   组件被命名为 `ui_item_box`（基于业务实体：物品），但在后续开发中，需要用它来展示“非物品”的奖励（如经验、BUFF）。
-    *   过于具体的业务命名限制了开发者复用该组件的联想，导致可能会出现 `ui_skill_box`, `ui_xp_box` 等重复功能的组件。
+**关键词**: `Architecture`, `View Model`, `Refactoring`, `Naming`, `Clean Code`
 
 ---
 
-### 2. 反模式 (What went wrong)
+### 1. 架构模式 (Architecture Patterns)
 
-*   **❌ 保存“僵尸代码”以备后用**：不要保留已经被废弃的完整业务模块代码（如旧版 `cooking.py`）。版本控制系统（Git）已经保存了历史，代码库中应当只保留当前生效的代码。
-*   **❌ 在主渲染循环中直接构建 HTML**：在 `render_` 函数中直接进行字符串拼接，导致逻辑层（判断是否可点击）与视图层（CSS样式、HTML Tag结构）混杂。
-*   **❌ 基于“内容”而非“意图”命名**：将通用 UI 组件命名为 `ItemBox`（内容），而不是 `ObtainMessage` 或 `InfoBadge`（意图/形态）。
+#### 1.1 View Model 模式
+**核心思想**: 解耦业务逻辑与视图渲染。
+在 Streamlit 开发中，直接在渲染函数中处理复杂业务逻辑（如计算属性、状态判断）会导致代码难以维护。应采用 **View Model** 模式：
 
----
+*   **Logic Layer (`_card_to_view`)**: 将复杂的业务对象（Business Object）转换为简单的视图对象（View Model）。处理所有 `if-else` 判断、数值计算和文本格式化。
+*   **Data Layer (`CardView`)**: 纯数据类 (Dataclass)，仅包含 UI 渲染所需的属性（如 `header_color`, `icon_path`, `display_text`）。
+*   **Render Layer (`get_card_html`)**: 傻瓜式渲染器。只负责将 View Model 的数据填入 HTML 模板，不包含任何业务逻辑。
 
-### 3. 正确做法 (Best Practices)
+**优势**:
+*   **可测试性**: 逻辑转换层可以独立测试，无需启动 Streamlit。
+*   **扩展性**: 修改 UI 布局不影响逻辑，修改业务规则不影响 HTML 结构。
 
-#### A. 及时清理废弃代码 (The Broken Window Theory)
-*   **Action**: 当新的 `Tag` 系统和 `IngredientCard` 完善后，应当立即搜索并标记所有引用旧逻辑的代码。
-*   **Rule**: 任何重构如果不包含“删除旧代码”这一步，都是未完成的。
-*   **Result**: 移除了 `cooking.py`，消除了数据定义的二义性。
+#### 1.2 交互与视图分离 (Separation of View & Interaction)
+即使在 Streamlit 这种脚本式框架中，也应严格分离“生成 HTML”和“处理交互”。
 
-#### B. UI 组件的分层架构 (View vs Interaction)
-即使在 Streamlit 这种脚本式框架中，也应分离视图与交互：
-*   **View Generators**: 纯函数，输入 Data，输出 HTML String。
-    *   例如: `get_ingredient_card_html(card)`, `get_tech_card_html(card)`
-    *   职责：关注 CSS 样式、排版、图标渲染。
-*   **Interaction Wrappers**: 过程函数，调用 View Generators，绑定 Streamlit 组件。
-    *   例如: `render_card(state, card)`
-    *   职责：关注 `st.button` 的 Key 生成、`disabled` 状态逻辑、点击后的回调触发。
+*   **View Generators (Pure Functions)**:
+    *   输入: Data Object / View Model
+    *   输出: HTML String
+    *   职责: 关注 CSS 样式、DOM 结构、静态展示。
+    *   示例: `get_ingredient_card_html(card_view)`
+*   **Interaction Wrappers (Event Handlers)**:
+    *   输入: App State, Data Object
+    *   输出: None (Side Effects)
+    *   职责: 关注 `st.button` 的 Key 生成、`disabled` 状态管理、回调函数绑定。
+    *   示例: `render_card_interaction(state, card)`
 
 ```python
-# ✅ 推荐结构
-def get_tech_card_html(card): ... # Returns str
-def render_card(state, card):
-    html = get_tech_card_html(card)
-    st.markdown(html, ...)
-    if st.button(...): ...
+# ✅ 推荐结构示例
+def render_card_interaction(state, card):
+    # 1. Prepare Data
+    view_model = _card_to_view(card)
+    # 2. Generate View
+    html = get_card_html(view_model)
+    st.markdown(html, unsafe_allow_html=True)
+    # 3. Handle Interaction
+    if st.button("Select", key=f"btn_{card.id}"):
+        handle_selection(state, card)
 ```
-
-#### C. 基于“意图”的通用组件命名
-*   **Action**: 将 `ui_item_box` 重命名为 `ui_obtain_msg`。
-*   **Naming Guide**:
-    *   Feature-based (Bad): `ui_inventory_list`, `ui_boss_hp_bar` (除非它真的只能用于 Boss)
-    *   Intent-based (Good): `ui_grid_list`, `ui_progress_bar`, `ui_status_badge`
-*   **Result**: 现在该组件可以被清晰地用于“获得物品”、“获得经验”、“获得成就”等多种场景，减少了重复代码。
 
 ---
 
-### 4. 总结
-在快速迭代的原型开发（MVP）中，UI 代码最容易腐化。保持 **"结构分层"** 和 **"命名抽象"**，并 **"无情地删除废弃代码"**，是维持代码库健康的关键。
+### 2. 代码健康原则 (Code Health Principles)
+
+#### 2.1 破窗理论 (The Broken Window Theory)
+*   **原则**: 废弃的代码必须立即删除，而不是注释掉或留着“以此备用”。
+*   **实践**: 当 `cooking.py` 中的旧逻辑被 `IngredientCard` 取代后，必须物理删除旧文件。代码库中只应保留当前生效的逻辑。版本控制系统 (Git) 负责记忆过去，而不是你的代码库。
+
+#### 2.2 DRY (Don't Repeat Yourself)
+*   **原则**: 任何逻辑如果出现了两次，就应该警惕；出现了三次，必须重构。
+*   **实践**: 字符串处理函数（如 `clean_html`）不应在多个模块中复制粘贴，而应下沉到 `src/ui/components/common.py` 等核心工具库中。
+
+---
+
+### 3. 命名规范 (Naming Conventions)
+
+#### 3.1 基于“意图”而非“内容” (Intent-based Naming)
+组件命名应描述其“用途”或“形态”，而不是它当前展示的“业务内容”。
+
+*   **❌ Bad (Content-based)**:
+    *   `ui_inventory_list`: 只有背包能用？商店能不能用？
+    *   `ui_boss_hp_bar`: 只有 Boss 能用？精英怪能不能用？
+    *   `ui_item_box`: 只能放物品？
+*   **✅ Good (Intent-based)**:
+    *   `ui_grid_layout`: 任何网格状列表。
+    *   `ui_progress_bar`: 任何进度条。
+    *   `ui_obtain_msg` / `ui_info_badge`: 通用的获得提示或信息徽章，既可以展示物品，也可以展示经验、成就。
+
+通过抽象命名，可以促进组件在不同业务场景下的复用。
