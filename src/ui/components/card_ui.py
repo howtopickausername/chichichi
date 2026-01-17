@@ -73,6 +73,16 @@ def _card_to_view(card: Card) -> CardView:
     # Base cost text logic
     cost_str = f"⚡{card.cost}"
 
+    # Default type name (Fallback)
+    type_name = "Card"
+
+    if isinstance(card, IngredientCard):
+        type_name = txt.TYPE_INGREDIENT
+    elif isinstance(card, TechCard):
+        type_name = txt.TYPE_TECHNIQUE
+    elif isinstance(card, ActionCard):
+        type_name = txt.TYPE_ACTION
+
     view = CardView(
         id=card.id,
         name=card.name,
@@ -80,13 +90,12 @@ def _card_to_view(card: Card) -> CardView:
         description=card.description,
         cost=card.cost,
         cost_text=cost_str,
-        card_type_name="",
+        card_type_name=type_name,
         tags=[],
         header_color="#444" # Fallback
     )
 
     if isinstance(card, IngredientCard):
-        view.card_type_name = txt.TYPE_INGREDIENT
         view.border_color = "rgba(255, 255, 255, 0.3)"
         view.header_color = "#3a5a40"  # Organic Green
 
@@ -176,43 +185,44 @@ def get_card_html(card: Card) -> str:
     
     # HTML Structure
     html = clean_html(f"""
-    <div class="ing-card" style="{card_border} min-height: 280px; display: flex; flex-direction: column; overflow: hidden; background: #222;">
+    <div class="ing-card" style="{card_border} min-height: 260px; display: flex; flex-direction: column; overflow: hidden; background: #222;">
         
         <!-- Header: Name + Cost -->
         <div class="card-header" style="{header_bg} padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; color: white;">
-            <div style="font-weight: bold; font-size: 1.1em; display: flex; align-items: center; gap: 6px;">
-                 <span>{view.icon}</span>
-                 <span>{view.name}</span>
+            <div style="display: flex; flex-direction: column; line-height: 1.1;">
+                <div style="font-weight: bold; font-size: 1.1em; display: flex; align-items: center; gap: 6px;">
+                     <span>{view.icon}</span>
+                     <span>{view.name}</span>
+                </div>
+                <div style="font-size: 0.65em; opacity: 0.8; margin-left: 2px; text-transform: uppercase; letter-spacing: 0.5px;">
+                    {view.card_type_name}
+                </div>
             </div>
-            <div style="font-family: monospace; font-size: 1.2em; font-weight: bold; background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px;">
+            <div style="font-family: monospace; font-size: 1.25em; font-weight: bold; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">
                 {view.cost_text}
             </div>
         </div>
         
-        <!-- Body: Flavor + Tags -->
-        <div class="card-body" style="padding: 10px; flex-grow: 1; display: flex; flex-direction: column; gap: 10px;">
+        <!-- Body: Stats -> Tags -> Flavor -->
+        <div class="card-body" style="padding: 10px; flex-grow: 1; display: flex; flex-direction: column; gap: 8px;">
             
-            <!-- Flavor Text -->
-            <div style="font-size: 0.85em; color: #aaa; font-style: italic; min-height: 40px;">
-                {view.description}
-            </div>
-            
-            <!-- Functional Area Divider -->
-            <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 2px 0;"></div>
-            
-            <!-- Stats / Effects -->
-            <div class="stats-box" style="font-weight: bold; color: #fff; font-size: 0.95em;">
+            <!-- Stats / Effects (Prominent) -->
+            <div class="stats-box" style="font-weight: bold; color: #fff; font-size: 1.2em; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 6px; text-align: center; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 4px;">
                 {view.stats_text}
             </div>
-            
+
             <!-- Tags (Ingredients only usually) -->
             {tags_html}
             
-        </div>
-        
-        <!-- Footer: Type -->
-        <div style="padding: 4px 10px; background: rgba(0,0,0,0.2); font-size: 0.75em; text-align: right; color: rgba(255,255,255,0.5); text-transform: uppercase;">
-            {view.card_type_name}
+            <!-- Spacer to push flavor to bottom -->
+             <div style="flex-grow: 1;"></div>
+
+            <!-- Flavor Text (Demoted) -->
+             <div style="border-top: 1px solid rgba(255,255,255,0.1); margin: 4px 0;"></div>
+            <div style="font-size: 0.85em; color: #888; font-style: italic; opacity: 0.7; padding-top: 2px;">
+                {view.description}
+            </div>
+            
         </div>
         
     </div>
