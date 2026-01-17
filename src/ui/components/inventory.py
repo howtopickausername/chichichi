@@ -66,6 +66,15 @@ def render_ingredient_card(ingredient: IngredientCard):
     渲染食材展示卡片
     :param ingredient: IngredientCard 数据对象
     """
+    html = get_ingredient_card_html(ingredient)
+    st.markdown(html, unsafe_allow_html=True)
+
+def get_ingredient_card_html(ingredient: IngredientCard) -> str:
+    """
+    生成食材展示卡片的 HTML
+    :param ingredient: IngredientCard 数据对象
+    :return: HTML string
+    """
     
     # 1. 整理 Tags
     # 目前版本暂无 hidden 逻辑
@@ -103,4 +112,4 @@ def render_ingredient_card(ingredient: IngredientCard):
     </div>
     """)
     
-    st.markdown(card_html, unsafe_allow_html=True)
+    return card_html

@@ -19,13 +19,13 @@ def ui_dialogue(text: str, speaker: str = None):
         ui_speaker(speaker)
     st.markdown(f"<div class='dialogue'>{text}</div>", unsafe_allow_html=True)
 
-def ui_item_box(item_text: str, item_type: str = "green"):
+def ui_obtain_msg(text: str, msg_type: str = "green"):
     """
-    渲染物品获得提示
-    :param item_text: 显示文本 (如 "获得：【石化岩鼠】")
-    :param item_type: 颜色类型 ("green" or "blue")
+    渲染获得物品/奖励的通知
+    :param text: 显示文本 (如 "获得：【石化岩鼠】")
+    :param msg_type: 颜色类型 ("green" or "blue")
     """
-    st.markdown(f"<div class='item-box item-{item_type}'>{item_text}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='obtain-msg obtain-{msg_type}'>{text}</div>", unsafe_allow_html=True)
 
 def ui_system_msg(text: str, msg_type: str = "info"):
     """

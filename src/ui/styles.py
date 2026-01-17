@@ -122,7 +122,7 @@ def load_global_styles(bg_key: str = None):
 
         /* 物品框 (Item Box) */
         /* 改为深色半透明风格，提升质感 */
-        .item-box { 
+        .obtain-msg { 
             display: inline-block; 
             padding: 6px 12px; 
             margin-right: 10px; 
@@ -138,12 +138,12 @@ def load_global_styles(bg_key: str = None):
                  1px  1px 0 #000 !important;
         }
         
-        section[data-testid="stMain"] .item-green { 
+        section[data-testid="stMain"] .obtain-green { 
             background-color: rgba(25, 135, 84, 0.35); /*稍微加深一点背景不透明度 */
             color: #75b798 !important; 
             border: 1px solid #198754; 
         }
-        section[data-testid="stMain"] .item-blue { 
+        section[data-testid="stMain"] .obtain-blue { 
             background-color: rgba(13, 202, 240, 0.35); 
             color: #6edff6 !important; 
             border: 1px solid #0dcaf0; 
