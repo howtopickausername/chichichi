@@ -113,6 +113,7 @@ class EffectPreview:
     final_block: int
     final_cost: int
     active_tags: List[Tag]
+    suppressed_tags: List[Tag] = field(default_factory=list)  # 新增：被环境移除的 Tags
     # 可扩充：modifiers_applied 等
 
 
@@ -125,6 +126,8 @@ def preview_card_effect(state: BattleState, card: IngredientCard) -> EffectPrevi
 
     # 2. 筛选 Tags (Filter Logic)
     active_tags = []
+    suppressed_tags = []
+    
     remove_negative = any(m.remove_negative_tags for m in state.pot_modifiers)
     activate_hidden = any(m.activate_hidden_tags for m in state.pot_modifiers)
 
@@ -134,6 +137,7 @@ def preview_card_effect(state: BattleState, card: IngredientCard) -> EffectPrevi
             continue
         # 负面Tag移除逻辑
         if tag.is_negative and remove_negative:
+            suppressed_tags.append(tag)
             continue
         
         active_tags.append(tag)
@@ -153,7 +157,8 @@ def preview_card_effect(state: BattleState, card: IngredientCard) -> EffectPrevi
         final_damage=final_damage,
         final_block=final_block,
         final_cost=final_cost,
-        active_tags=active_tags
+        active_tags=active_tags,
+        suppressed_tags=suppressed_tags
     )
 
 

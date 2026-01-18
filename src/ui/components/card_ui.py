@@ -18,6 +18,7 @@ class CardTagView:
     icon: str
     desc: str
     is_negative: bool = False
+    is_suppressed: bool = False # 新增：已被抑制
 
 
 @dataclass
@@ -87,12 +88,13 @@ def _format_diff_val(base: int, effective: int, icon: str) -> str:
 
 # --- 3. Converters (Model -> View) ---
 
-def _create_tag_view(tag: Tag) -> CardTagView:
+def _create_tag_view(tag: Tag, is_suppressed: bool = False) -> CardTagView:
     return CardTagView(
         name=tag.name,
         icon=tag.icon,
         desc=tag.description,
-        is_negative=tag.is_negative
+        is_negative=tag.is_negative,
+        is_suppressed=is_suppressed
     )
 
 
@@ -146,12 +148,14 @@ def _card_to_view(card: Card, state: BattleState = None) -> CardView:
         final_damage = card.base_damage
         final_block = card.base_block
         active_tags = card.tags # Default
+        suppressed_tags = [] # Default
         
         if state:
             preview = preview_card_effect(state, card)
             final_damage = preview.final_damage
             final_block = preview.final_block
             active_tags = preview.active_tags
+            suppressed_tags = preview.suppressed_tags
         
         # Build Stats HTML
         stats_html_buffer = []
@@ -174,7 +178,12 @@ def _card_to_view(card: Card, state: BattleState = None) -> CardView:
             view.stats_html = " &nbsp;&nbsp; ".join(stats_html_buffer)
 
         # Tags Logic
-        view.tags = [_create_tag_view(t) for t in active_tags]
+        # 1. 正常 Tags
+        view_tags = [_create_tag_view(t) for t in active_tags]
+        # 2. 被抑制 Tags (显示在后面)
+        view_tags.extend([_create_tag_view(t, is_suppressed=True) for t in suppressed_tags])
+        
+        view.tags = view_tags
 
     elif isinstance(card, TechCard):
         view.card_type_name = txt.TYPE_TECHNIQUE
@@ -216,8 +225,16 @@ def _render_tag_badge(tag: CardTagView) -> str:
     style_cls = "tag-neg" if tag.is_negative else "tag-pos"
     desc_html = _format_tag_desc(tag.desc, tag.is_negative)
 
+    # 如果被抑制，添加特殊样式
+    suppressed_style = ""
+    if tag.is_suppressed:
+        style_cls += " tag-suppressed" # 添加 CSS 类以便后续可能的 CSS 扩展
+        suppressed_style = "opacity: 0.5; text-decoration: line-through; filter: grayscale(100%);"
+        # 也可以加个小图标
+        desc_html = f"<span style='color:inherit'>🚫</span> {desc_html}"
+
     raw_html = f"""
-        <div class="game-tag-long {style_cls}">
+        <div class="game-tag-long {style_cls}" style="{suppressed_style}">
             <div class="tag-meta">
                 <span>{tag.icon}</span>
                 <span>{tag.name}</span>
