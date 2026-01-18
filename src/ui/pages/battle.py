@@ -33,13 +33,7 @@ def render_battle():
 
     # 3. 布局：分为 Top(Boss), Middle(Pot), Bottom(Player)
 
-    # --- TOP: SETTINGS & BOSS AREA ---
-    # Compact settings button
-    c_set_space, c_set_btn = st.columns([1, 0.1])
-    with c_set_btn:
-        if st.button("⚙️", help="Settings / Menu"):
-             ui_system_msg("Game Paused. (Use '>' top-left for menu)", "info")
-
+    # --- TOP: BOSS AREA ---
     render_boss_hud(state)
 
     st.divider()
