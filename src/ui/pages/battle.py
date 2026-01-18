@@ -5,7 +5,7 @@ from core import mechanics
 from core.flow import GameFlow
 from core.mechanics import BattleState
 from ui.components.card_ui import render_card
-from ui.components.common import ui_system_msg
+from ui.components.common import ui_system_msg, clean_html
 from ui.components.hud import render_boss_hud, render_player_hud
 
 
@@ -33,7 +33,13 @@ def render_battle():
 
     # 3. 布局：分为 Top(Boss), Middle(Pot), Bottom(Player)
 
-    # --- TOP: BOSS AREA ---
+    # --- TOP: SETTINGS & BOSS AREA ---
+    # Compact settings button
+    c_set_space, c_set_btn = st.columns([1, 0.1])
+    with c_set_btn:
+        if st.button("⚙️", help="Settings / Menu"):
+             ui_system_msg("Game Paused. (Use '>' top-left for menu)", "info")
+
     render_boss_hud(state)
 
     st.divider()
@@ -42,14 +48,22 @@ def render_battle():
     with st.container():
         st.markdown("### 🥘 The Pot (Active Modifiers)")
 
+        pot_html = '<div class="pot-compact-container">'
+        
         if not state.pot_modifiers:
-            st.caption("The pot is clean. Add ingredients directly or use Tech to spice it up.")
+             pot_html += '<div style="color:#888; font-style:italic; padding: 4px;">The pot is clean. Add ingredients!</div>'
         else:
-            # 使用横向排列展示锅里的 Modifier
-            cols = st.columns(len(state.pot_modifiers) + 1)
-            for i, mod in enumerate(state.pot_modifiers):
-                with cols[i]:
-                    st.success(f"**{mod.name}**\n\n×{mod.damage_multiplier} DMG")
+             for mod in state.pot_modifiers:
+                 pot_html += f"""
+                 <div class="pot-item-compact">
+                    <div class="pot-icon">🍲</div>
+                    <div class="pot-text" style="font-weight:bold;">{mod.name}</div>
+                    <div class="pot-text" style="color:#ff6b6b">x{mod.damage_multiplier}</div>
+                 </div>
+                 """
+        pot_html += '</div>'
+        
+        st.markdown(clean_html(pot_html), unsafe_allow_html=True)
 
     st.divider()
 

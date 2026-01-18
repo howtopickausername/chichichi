@@ -33,61 +33,50 @@ def render_boss_hud(state: BattleState):
     """
     渲染 Boss 区域 HUD (顶部)
     """
-    # Boss Container with background
-    with st.container():
-        # Using a custom HTML block for better control over the "Overlay" feel
-        title_html = f"""
-        <div style="
-            background: linear-gradient(90deg, rgba(50,20,20,0.8) 0%, rgba(20,20,20,0.8) 100%);
-            padding: 16px;
-            border-radius: 8px;
-            border: 1px solid rgba(200, 50, 50, 0.3);
-            margin-bottom: 16px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        ">
-            <!-- Avatar Placeholder (Left) -->
-            <div style="font-size: 3rem; background: rgba(0,0,0,0.3); border-radius: 50%; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; border: 2px solid #8b0000;">
-                😈
-            </div>
-            
-            <!-- Info (Right) -->
-            <div style="flex: 1;">
-                <div style="font-size: 1.4em; font-weight: bold; color: #ffcccc; margin-bottom: 8px;">
-                    BOSS
+    boss_pct = max(0.0, min(1.0, state.boss_hp / state.boss_max_hp))
+    
+    # 使用 sticky header 样式 -> 现在改为 fixed header
+    # 我们把进度条也集成进去 (使用简单的 gradient 背景), 这样就不需要额外的 st.progress 占用空间
+    hp_bar_width = f"{boss_pct * 100}%"
+    
+    html = f"""
+    <!-- Spacer to prevent content from being hidden behind fixed header -->
+    <div class="battle-header-spacer"></div>
+
+    <div class="battle-header-fixed">
+        <div class="battle-header-inner">
+             <div style="display: flex; align-items: center; gap: 12px; height: 100%;">
+                <!-- Boss Icon -->
+                <div style="font-size: 2.2rem; line-height: 1;">😈</div>
+                
+                <!-- Boss HP & Info -->
+                <div style="flex: 1;">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+                        <span style="font-weight: bold; color: #ffcccc; font-size: 1.1rem;">BOSS</span>
+                        <span style="color: #ff6b6b; font-weight: bold; font-size: 0.9rem;">{state.boss_hp} / {state.boss_max_hp} HP</span>
+                    </div>
+                    
+                    <!-- Compact HP Bar -->
+                    <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
+                        <div style="width: {hp_bar_width}; height: 100%; background: #d92e2e;"></div>
+                    </div>
                 </div>
                 
-                <!-- Stats Row -->
-                <div style="display: flex; gap: 16px; align-items: center;">
-                     <span style="font-weight: bold; color: #ff6b6b;">{txt.UI_HP} {state.boss_hp} / {state.boss_max_hp}</span>
-                </div>
-            </div>
-            
-            <!-- Intent (Far Right) -->
-            <div style="
-                background: rgba(0,0,0,0.6); 
-                padding: 8px 16px; 
-                border-radius: 8px; 
-                text-align: right;
-                border-left: 3px solid #ff6b6b;
-            ">
-                <div style="font-size: 0.8em; color: #ffaaaa; text-transform: uppercase;">{txt.UI_BOSS_INTENT}</div>
-                <div style="font-weight: bold; font-size: 1.1em; color: white;">
-                    {state.boss_intent}
-                </div>
-                <div style="font-size: 0.9em; color: #ff6b6b;">
-                    {f"⚔️ {state.boss_next_damage}" if state.boss_next_damage > 0 else "💤"}
+                <!-- Intent (Compact) -->
+                <div style="display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.3); padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(255,80,80,0.3);">
+                    <div style="text-align: right;">
+                        <div style="color: #ffaaaa; font-size: 0.75rem; text-transform: uppercase;">{txt.UI_BOSS_INTENT}</div>
+                        <div style="color: #fff; font-weight: bold; font-size: 1rem;">{state.boss_intent}</div>
+                    </div>
+                    <div style="font-size: 1.2rem;">
+                        {f"⚔️ {state.boss_next_damage}" if state.boss_next_damage > 0 else "💤"}
+                    </div>
                 </div>
             </div>
         </div>
-        """
-        st.markdown(clean_html(title_html), unsafe_allow_html=True)
-
-        # Progress Bar (Streamlit native is fine, but customized color would be better via theme)
-        # Using st.progress is easier for now
-        boss_pct = max(0.0, min(1.0, state.boss_hp / state.boss_max_hp))
-        st.progress(boss_pct)
+    </div>
+    """
+    st.markdown(clean_html(html), unsafe_allow_html=True)
 
 
 def render_player_hud(state: BattleState):

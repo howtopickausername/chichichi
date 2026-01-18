@@ -2,7 +2,7 @@
 
 **Context**: 视线在顶部的 Boss 状态和底部的把手牌之间频繁大幅度跳动，导致眼部疲劳。
 
-- **状态**: 🟢 进行中 (In Progress)
+- **状态**: ✅ 已完成 (Completed)
 - **优先级**: P0 (High)
 - **父需求**: [Battle UI Optimization](./202405_battle_ui_optimization.md)
 

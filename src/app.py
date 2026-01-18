@@ -8,7 +8,11 @@ from ui.pages import intro, camp, battle, test_inventory  # 导入新页面
 from ui.styles import load_global_styles
 
 # 0. 基础配置
-st.set_page_config(page_title="ChiChiChi Rebuild", layout="wide")
+st.set_page_config(
+    page_title="ChiChiChi Rebuild", 
+    layout="wide",
+    initial_sidebar_state="collapsed"  # Force sidebar to collapse by default
+)
 
 
 # 1. 安全初始化
