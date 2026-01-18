@@ -47,6 +47,11 @@
     *   **适用场景**: 解决 UI 渲染异常、编写复杂的 HTML/CSS。
 
 ### 3. 设计与流程 (Design & Workflow)
+*   **[2024 Intuition-Based System Design Guide](./2024_Intuition_Based_System_Design.md)** 🆕
+    *   **核心内容**: 如何利用直觉构建系统、避免反直觉设计、利用现实法则（如营养学）进行游戏化映射。
+    *   **适用场景**: 系统设计初期、设计卡牌/物品体系、解决"规则难以记忆"的问题。
+    *   **关键词**: `Intuition`, `System Design`, `First Principles`, `直觉`
+
 *   **[2024 Requirements Writing Guide](./2024_Requirements_Writing_Guide.md)** 🆕
     *   **核心内容**: 需求文档职责边界 (Why vs How)、文档拆分原则、标准化结构模板、检查清单。
     *   **适用场景**: 编写需求文档、进行产品规划、避免需求与实现混淆。
