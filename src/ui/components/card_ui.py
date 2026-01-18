@@ -6,7 +6,7 @@ import streamlit as st
 
 import core.text_resource as txt
 from core.cards import Card, IngredientCard, TechCard, ActionCard, Tag
-from core.mechanics import BattleState, play_card
+from core.mechanics import BattleState, play_card, preview_card_effect, get_card_final_cost
 from ui.components.common import clean_html
 
 
@@ -34,6 +34,10 @@ class CardView:
     border_color: str = "rgba(255, 255, 255, 0.2)"
     bg_color: str = "rgba(30, 30, 35, 0.95)"
     header_color: str = "#333"  # New: Header background color
+    
+    # New Fields for Dynamic Feedback
+    stats_html: str = ""       # If set, overrides stats_text with custom HTML (colors, diffs)
+    cost_html: str = ""        # If set, overrides cost_text
 
 
 # --- 2. Helper Functions ---
@@ -56,6 +60,31 @@ def _format_tag_desc(text: str, is_negative: bool) -> str:
     return re.sub(pattern, replacer, text)
 
 
+def _format_diff_val(base: int, effective: int, icon: str) -> str:
+    """Helper to format value like '10' -> '15 (+50%)' with colors"""
+    if base == effective:
+        return f"{icon} {base}"
+    
+    diff = effective - base
+    if diff > 0:
+        color = "#4ade80" # Green
+        arrow = "▲"
+        diff_str = f" +{diff}"
+    else:
+        color = "#f87171" # Red
+        arrow = "▼"
+        diff_str = f" {diff}"
+        
+    return f"""
+    <span style="display:inline-flex; align-items:center;">
+        <span style="opacity:0.6; font-size:0.8em; margin-right:4px;"><s>{base}</s></span>
+        <span style="color: {color}; font-weight: bold;">
+             {icon} {effective} <span style="font-size:0.7em;">({arrow}{diff_str})</span>
+        </span>
+    </span>
+    """
+
+
 # --- 3. Converters (Model -> View) ---
 
 def _create_tag_view(tag: Tag) -> CardTagView:
@@ -67,11 +96,21 @@ def _create_tag_view(tag: Tag) -> CardTagView:
     )
 
 
-def _card_to_view(card: Card) -> CardView:
+def _card_to_view(card: Card, state: BattleState = None) -> CardView:
     """Factory to convert any Card subclass into a unified View Model"""
 
-    # Base cost text logic
+    # Base cost calculation
+    final_cost = card.cost
+    if state:
+        final_cost = get_card_final_cost(state, card)
+        
     cost_str = f"⚡{card.cost}"
+    cost_html = ""
+    
+    if final_cost != card.cost:
+        cost_html = f"<span style='color:#4ade80'>⚡{final_cost}</span>" # Green if reduced
+    else:
+        cost_html = f"⚡{final_cost}"
 
     # Default type name (Fallback)
     type_name = "Card"
@@ -90,6 +129,7 @@ def _card_to_view(card: Card) -> CardView:
         description=card.description,
         cost=card.cost,
         cost_text=cost_str,
+        cost_html=cost_html,
         card_type_name=type_name,
         tags=[],
         header_color="#444"  # Fallback
@@ -101,15 +141,40 @@ def _card_to_view(card: Card) -> CardView:
 
         # Stats Logic (Base stats)
         stats_parts = []
-        if card.base_damage > 0: stats_parts.append(f"⚔️ {card.base_damage}")
-        if card.base_block > 0: stats_parts.append(f"🛡️ {card.base_block}")
-        view.stats_text = "   ".join(stats_parts)
+        
+        # Calculate Effective Values
+        final_damage = card.base_damage
+        final_block = card.base_block
+        active_tags = card.tags # Default
+        
+        if state:
+            preview = preview_card_effect(state, card)
+            final_damage = preview.final_damage
+            final_block = preview.final_block
+            active_tags = preview.active_tags
+        
+        # Build Stats HTML
+        stats_html_buffer = []
+        
+        if card.base_damage > 0 or final_damage > 0:
+            if state:
+                 stats_html_buffer.append(_format_diff_val(card.base_damage, final_damage, "⚔️"))
+            else:
+                 stats_html_buffer.append(f"⚔️ {card.base_damage}")
+                 
+        if card.base_block > 0 or final_block > 0:
+             if state:
+                 stats_html_buffer.append(_format_diff_val(card.base_block, final_block, "🛡️"))
+             else:
+                 stats_html_buffer.append(f"🛡️ {card.base_block}")
+        
+        if not state:
+            view.stats_text = "   ".join(stats_parts) # Fallback for no state
+        else:
+            view.stats_html = " &nbsp;&nbsp; ".join(stats_html_buffer)
 
         # Tags Logic
-        view.tags = [_create_tag_view(t) for t in card.tags]
-
-        # Consistent Cost for Ingredients (often 1 or specific)
-        # Inherits base cost_str logic
+        view.tags = [_create_tag_view(t) for t in active_tags]
 
     elif isinstance(card, TechCard):
         view.card_type_name = txt.TYPE_TECHNIQUE
@@ -165,9 +230,9 @@ def _render_tag_badge(tag: CardTagView) -> str:
     return clean_html(raw_html)
 
 
-def get_card_html(card: Card) -> str:
+def get_card_html(card: Card, state: BattleState = None) -> str:
     """Unified HTML generator for all card types"""
-    view = _card_to_view(card)
+    view = _card_to_view(card, state)
 
     # Generate Tags HTML
     tags_html = ""
@@ -182,6 +247,12 @@ def get_card_html(card: Card) -> str:
     # Dynamic Styles
     card_border = f"border: 2px solid {view.border_color};"
     header_bg = f"background: {view.header_color};"
+    
+    # Use cost_html if available, else cost_text
+    display_cost = view.cost_html if view.cost_html else view.cost_text
+    
+    # Use stats_html if available, else stats_text
+    display_stats = view.stats_html if view.stats_html else view.stats_text
 
     # HTML Structure
     html = clean_html(f"""
@@ -199,7 +270,7 @@ def get_card_html(card: Card) -> str:
                 </div>
             </div>
             <div style="font-family: monospace; font-size: 1.25em; font-weight: bold; background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">
-                {view.cost_text}
+                {display_cost}
             </div>
         </div>
         
@@ -208,7 +279,7 @@ def get_card_html(card: Card) -> str:
             
             <!-- Stats / Effects (Prominent) -->
             <div class="stats-box" style="font-weight: bold; color: #fff; font-size: 1.2em; background: rgba(0,0,0,0.3); padding: 8px; border-radius: 6px; text-align: center; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 4px;">
-                {view.stats_text}
+                {display_stats}
             </div>
 
             <!-- Tags (Ingredients only usually) -->
@@ -238,7 +309,7 @@ def render_card(state: BattleState, card: Card, index: int, key_prefix: str = ""
     """
 
     # 1. View Layer: Generate HTML
-    html = get_card_html(card)
+    html = get_card_html(card, state)
     st.markdown(html, unsafe_allow_html=True)
 
     # 2. Interaction Layer: Play Button
@@ -246,10 +317,11 @@ def render_card(state: BattleState, card: Card, index: int, key_prefix: str = ""
     # To mimic "Action Bar", we use a full-width primary button
 
     if state:
-        can_play = state.energy >= card.cost
+        real_cost = get_card_final_cost(state, card)
+        can_play = state.energy >= real_cost
         btn_key = f"play_{state.turn}_{index}_{card.id}_{key_prefix}"
 
-        btn_label = f"{txt.UI_PLAY} ({card.cost} {txt.UI_COST_ENERGY})"
+        btn_label = f"{txt.UI_PLAY} ({real_cost} {txt.UI_COST_ENERGY})"
         if not can_play:
             btn_label = txt.UI_NOT_ENOUGH_ENERGY
 

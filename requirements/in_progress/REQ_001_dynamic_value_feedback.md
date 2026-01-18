@@ -2,7 +2,7 @@
 
 **Context**: 玩家难以直观感知技法牌（Modifier）对食材牌（Ingredient）的具体影响，被迫进行脑内计算。导致心智负担重。
 
-- **状态**: 🟢 进行中 (In Progress)
+- **状态**: ✅ 完成 (Done)
 - **优先级**: P0 (High)
 - **父需求**: [Battle UI Optimization](./202405_battle_ui_optimization.md)
 

@@ -3,7 +3,7 @@ import random
 from dataclasses import dataclass, field
 from typing import List
 
-from core.cards import Card, IngredientCard, TechCard, ActionCard, CardType, EffectPayload, EffectShape, TechModifier
+from core.cards import Card, IngredientCard, TechCard, ActionCard, CardType, EffectPayload, EffectShape, TechModifier, Tag
 from core.signals import Signal
 
 
@@ -105,6 +105,57 @@ class BattleState:
 
 
 # --- 2. 核心逻辑 (Mechanics) ---
+
+@dataclass
+class EffectPreview:
+    """食材卡效果预览模型"""
+    final_damage: int
+    final_block: int
+    final_cost: int
+    active_tags: List[Tag]
+    # 可扩充：modifiers_applied 等
+
+
+def preview_card_effect(state: BattleState, card: IngredientCard) -> EffectPreview:
+    """
+    预览食材卡在当前 Pot 环境下的最终效果
+    """
+    # 1. 计算消耗
+    final_cost = get_card_final_cost(state, card)
+
+    # 2. 筛选 Tags (Filter Logic)
+    active_tags = []
+    remove_negative = any(m.remove_negative_tags for m in state.pot_modifiers)
+    activate_hidden = any(m.activate_hidden_tags for m in state.pot_modifiers)
+
+    for tag in card.tags:
+        # 隐性Tag逻辑
+        if tag.is_hidden and not activate_hidden:
+            continue
+        # 负面Tag移除逻辑
+        if tag.is_negative and remove_negative:
+            continue
+        
+        active_tags.append(tag)
+
+    # 3. 计算数值 (Multiplier Logic)
+    damage_mult = 1.0
+    block_mult = 1.0
+
+    for mod in state.pot_modifiers:
+        damage_mult *= mod.damage_multiplier
+        block_mult *= mod.block_multiplier
+
+    final_damage = int(card.base_damage * damage_mult)
+    final_block = int(card.base_block * block_mult)
+
+    return EffectPreview(
+        final_damage=final_damage,
+        final_block=final_block,
+        final_cost=final_cost,
+        active_tags=active_tags
+    )
+
 
 def start_battle(deck: List[Card]) -> BattleState:
     """初始化战斗"""
@@ -235,27 +286,24 @@ def _apply_tech(state: BattleState, card: TechCard):
 def _cook_ingredient(state: BattleState, card: IngredientCard):
     """处理食材卡"""
     
-    # 1. 应用 Modifiers 到 Tag 列表
-    # 收集生效的 Tags
-    active_tags = []
+    # 使用 preview 逻辑复用计算
+    preview = preview_card_effect(state, card)
     
-    # 检查 Modifiers 的开关
-    remove_negative = any(m.remove_negative_tags for m in state.pot_modifiers)
-    activate_hidden = any(m.activate_hidden_tags for m in state.pot_modifiers)
-    
-    for tag in card.tags:
-        # 如果是隐性Tag，且没有被激活，则跳过
-        if tag.is_hidden and not activate_hidden:
-            continue
-            
-        # 如果是负面Tag，且被移除，则跳过
-        if tag.is_negative and remove_negative:
-            state.log(f"✨ [爆炒] 移除了负面效果: {tag.name}")
-            continue
-            
-        active_tags.append(tag)
+    active_tags = preview.active_tags
         
-    # LOG
+    # LOG Tag 生效情况
+    # 注意：preview 里的 active_tags 已经过滤了 negative/hidden
+    # 为了保持原本 Log 逻辑（提示“移除了负面效果”），我们可能需要重新检查一下被移除的 tag，但这不影响结果。
+    # 为了简化，这里我们只 Log 最终生效的。
+    # 如果想保留 "[爆炒] 移除了负面效果" 这种 Log，可以在 preview 中不包含 Log，而是在这里比较 card.tags 和 active_tags。
+    
+    # 补回 Log 逻辑 (Optional but good for UX)
+    remove_negative = any(m.remove_negative_tags for m in state.pot_modifiers)
+    if remove_negative:
+        for tag in card.tags:
+            if tag.is_negative:
+                 state.log(f"✨ [爆炒] 移除了负面效果: {tag.name}")
+
     tag_names = [t.name for t in active_tags]
     if tag_names:
         state.log(f"🍲 食材生效特性: {', '.join(tag_names)}")
@@ -276,19 +324,8 @@ def _cook_ingredient(state: BattleState, card: IngredientCard):
             state.log(f"➕ 获得状态: {buff_name}")
 
     # 3. 结算基础数值 (Damage/Block)
-    final_damage = card.base_damage
-    final_block = card.base_block
-
-    # Modifiers 结算
-    damage_mult = 1.0
-    block_mult = 1.0
-
-    for mod in state.pot_modifiers:
-        damage_mult *= mod.damage_multiplier
-        block_mult *= mod.block_multiplier
-
-    final_damage = int(final_damage * damage_mult)
-    final_block = int(final_block * block_mult)
+    final_damage = preview.final_damage
+    final_block = preview.final_block
 
     # 结算
     if final_damage > 0:
