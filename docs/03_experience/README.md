@@ -7,6 +7,21 @@
 为了方便 AI 检索和人类阅读，我们将经验按**领域**进行了严格分类：
 
 ### 1. 架构与规范 (Architecture & Code Standards)
+*   **[2024 Architecture Core Design Principles](./2024_Architecture_Core_Design_Principles.md)** 🆕
+    *   **核心内容**: "烹饪即战斗"设计哲学、Pot 缓冲机制、信号处理 ($f(t)$) 架构、Tag 与 Modifier 系统设计。
+    *   **适用场景**: 理解核心游戏逻辑、设计新战斗机制、扩展 Tag 系统。
+    *   **关键词**: `Core Logic`, `Signal`, `Pot`, `Mechanics`
+
+*   **[2024 UI Architecture Pattern](./2024_UI_Architecture_Pattern.md)** 🆕
+    *   **核心内容**: 为什么选择 Streamlit、即时模式 (Immediate Mode) UI 模式、逻辑/视图分离原则。
+    *   **适用场景**: UI 架构选型、理解渲染循环、前端重构。
+    *   **关键词**: `UI Architecture`, `Immediate Mode`, `Pure Function`
+
+*   **[2024 Content Scripting Protocol](./2024_Content_Scripting_Protocol.md)** 🆕
+    *   **核心内容**: 内容脚本沙盒化原则、Context Protocol、场景扩展模式。
+    *   **适用场景**: 编写剧情脚本、开发 Mod 系统、扩展游戏内容。
+    *   **关键词**: `Scripting`, `Modding`, `Narrative`
+
 *   **[2024 Architecture Review Guide](./2024_Architecture_Review_Guide.md)** 🆕
     *   **核心内容**: 架构审查方法论、"设计-实现"差距识别、空函数/未使用字段检测、问题分类与输出规范。
     *   **适用场景**: 进行代码审查、发现隐藏的技术债、验证设计文档落地情况。
@@ -41,7 +56,5 @@
     *   **核心内容**: 设计思维 (Critical Thinking)、认知负荷控制、需求文档规范、沟通精确性。
     *   **适用场景**: 启动新功能开发、进行 UI/UX 设计讨论。
 
-## Technical Architecture (Links)
-*   **[Core Logic](../02_technology/core/README.md)**
-*   **[User Interface](../02_technology/ui/README.md)**
-*   **[Content Scripting](../02_technology/content/README.md)**
+## 历史归档
+原 `02_technology` 下的技术文档已全部提取并重构为上述经验文档（2024-05-20）。

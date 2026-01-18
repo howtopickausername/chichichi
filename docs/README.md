@@ -31,12 +31,11 @@ The battle system relies on a **Signal Processing** architecture (`src/core/sign
 *   **Tech**: Cooking uses strategies (`KnifeTech`, `CookTech`) to process tags.
 
 ## Directory Structure & Documentation Navigation
-Use this map to navigate to the specific documentation for the module you are working on.
 
-*   **[Technical Architecture (02_technology)](./02_technology/README.md)**: $\leftarrow$ **START HERE for Code Structure**
-    *   **[Core Logic](./02_technology/core/README.md)**: Battle Mechanics, Signals ($f(t)$).
-    *   **[User Interface](./02_technology/ui/README.md)**: Streamlit Rendering, Pages.
-    *   **[Content Scripting](./02_technology/content/README.md)**: Narrative Protocols.
+*   **[Game Design (01_gamedesign)](./01_gamedesign/README.md)**: Gameplay mechanics, world setting, and narrative design.
+*   **[Developer Experience & Guidelines (03_experience)](./03_experience/README.md)**: $\leftarrow$ **START HERE for Technical Architecture**
+    *   Architecture principles, code standards, and best practices.
+    *   Moved from `02_technology` to emphasize "Experience-Driven Development".
 
 ## Developer Guidelines for AI
 
