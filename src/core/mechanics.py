@@ -150,6 +150,16 @@ def draw_cards(state: BattleState, count: int):
         state.hand.append(card)
 
 
+def get_card_final_cost(state: BattleState, card: Card) -> int:
+    """计算卡牌实际消耗 (考虑 Pot 中的 Modifiers)"""
+    cost = card.cost
+    # 只有食材卡受锅内环境影响 (技法卡本身不受影响，除非有特殊遗物)
+    if card.type == CardType.INGREDIENT:
+        for mod in state.pot_modifiers:
+            cost -= mod.cost_reduction
+    return max(0, cost)
+
+
 def play_card(state: BattleState, card_index: int):
     """玩家打出一张手牌"""
     if state.is_game_over: return
@@ -157,11 +167,13 @@ def play_card(state: BattleState, card_index: int):
     if card_index < 0 or card_index >= len(state.hand): return
     card = state.hand[card_index]
 
-    if state.energy < card.cost:
-        state.log(f"⚠️ 能量不足！需要 {card.cost}，拥有 {state.energy}")
+    real_cost = get_card_final_cost(state, card)
+
+    if state.energy < real_cost:
+        state.log(f"⚠️ 能量不足！需要 {real_cost}，拥有 {state.energy}")
         return
 
-    state.energy -= card.cost
+    state.energy -= real_cost
     state.hand.pop(card_index)
     state.log(f"👉 打出 [{card.name}]")
 
@@ -214,10 +226,56 @@ def _apply_tech(state: BattleState, card: TechCard):
     state.pot_modifiers.append(mod)
     state.log(f"🔥 锅内环境变更: {mod.name}")
 
+    # 处理打出时的副作用 (如抽牌)
+    if card.on_play_draw > 0:
+        state.log(f"🃏 因技法效果抽 {card.on_play_draw} 张牌")
+        draw_cards(state, card.on_play_draw)
+
 
 def _cook_ingredient(state: BattleState, card: IngredientCard):
     """处理食材卡"""
+    
+    # 1. 应用 Modifiers 到 Tag 列表
+    # 收集生效的 Tags
+    active_tags = []
+    
+    # 检查 Modifiers 的开关
+    remove_negative = any(m.remove_negative_tags for m in state.pot_modifiers)
+    activate_hidden = any(m.activate_hidden_tags for m in state.pot_modifiers)
+    
+    for tag in card.tags:
+        # 如果是隐性Tag，且没有被激活，则跳过
+        if tag.is_hidden and not activate_hidden:
+            continue
+            
+        # 如果是负面Tag，且被移除，则跳过
+        if tag.is_negative and remove_negative:
+            state.log(f"✨ [爆炒] 移除了负面效果: {tag.name}")
+            continue
+            
+        active_tags.append(tag)
+        
+    # LOG
+    tag_names = [t.name for t in active_tags]
+    if tag_names:
+        state.log(f"🍲 食材生效特性: {', '.join(tag_names)}")
 
+    # 2. 结算 Tag 效果 (Buffs -> Player)
+    for tag in active_tags:
+        for payload in tag.payloads:
+            # 创建 ActiveBuff
+            # 注意: 食材Tag目前默认作用于玩家自身 (Self-Applied)
+            buff_name = f"{tag.name}"
+            new_buff = ActiveBuff(
+                name=buff_name,
+                payload=payload,
+                start_turn=state.turn,
+                duration=payload.duration
+            )
+            state.active_buffs.append(new_buff)
+            state.log(f"➕ 获得状态: {buff_name}")
+
+    # 3. 结算基础数值 (Damage/Block)
     final_damage = card.base_damage
     final_block = card.base_block
 

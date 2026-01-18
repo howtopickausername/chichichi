@@ -31,6 +31,14 @@ TAG_REGEN = Tag(
     payloads=[EffectPayload(value=2, shape=EffectShape.RECT, duration=5, tag_name="Regen")]
 )
 
+TAG_PETRIFY_HIDDEN = Tag(
+    name="石化(隐)",
+    icon="🗿",
+    description="无法行动但防御极高。",
+    is_negative=True,
+    is_hidden=True,
+    payloads=[EffectPayload(value=99, shape=EffectShape.RECT, duration=2, tag_name="Block")]
+)
 
 # --- 2. 卡牌定义工厂 ---
 
@@ -70,7 +78,7 @@ def get_snake_meat() -> IngredientCard:
         description="虽然有毒，但肉质紧实。",
         icon="🍖",
         base_damage=8,
-        tags=[TAG_POISON]
+        tags=[TAG_POISON, TAG_PETRIFY_HIDDEN]
     )
 
 
@@ -118,13 +126,47 @@ def get_tech_stir_fry() -> TechCard:
     return TechCard(
         id="tech_stir_fry",
         name="爆炒",
-        cost=2,
-        description="大火猛攻！伤害 x2.5！",
+        cost=1,
+        description="净化！移除下一张食材的负面Tag。",
         icon="🔥",
         modifier=TechModifier(
-            name="爆炒锅气",
-            damage_multiplier=2.5,
-            block_multiplier=0.0  # 爆炒不产生护盾
+            name="爆炒(净化)",
+            remove_negative_tags=True,
+            damage_multiplier=1.0,  # 不再翻倍伤害，回归纯净定位
+            block_multiplier=1.0
+        )
+    )
+
+
+def get_tech_stew() -> TechCard:
+    return TechCard(
+        id="tech_stew",
+        name="慢炖",
+        cost=2,
+        description="催化！激活下一张食材的隐性Tag。",
+        icon="🍲",
+        modifier=TechModifier(
+            name="慢炖(催化)",
+            activate_hidden_tags=True,
+            damage_multiplier=1.0, 
+            block_multiplier=1.0
+        )
+    )
+
+
+def get_tech_salad() -> TechCard:
+    return TechCard(
+        id="tech_salad",
+        name="凉拌",
+        cost=0,
+        description="过牌且减费。抽1张，下一张食材0费。",
+        icon="🥗",
+        on_play_draw=1,
+        modifier=TechModifier(
+            name="凉拌(爽口)",
+            cost_reduction=10, # 足够大以抵消任何费用
+            damage_multiplier=1.0,
+            block_multiplier=1.0
         )
     )
 
@@ -181,9 +223,9 @@ def get_starter_deck() -> List[Card]:
     deck.extend([get_hardtack() for _ in range(2)])
 
     # 3张技法
-    deck.append(get_tech_chop())
-    deck.append(get_tech_chop())
-    deck.append(get_tech_plating())
+    deck.append(get_tech_stir_fry())
+    deck.append(get_tech_stew())
+    deck.append(get_tech_salad())
 
     # 2张动作
     deck.append(get_act_taste())

@@ -39,6 +39,7 @@ class Tag:
     icon: str
     description: str
     is_negative: bool = False  # 是否为负面效果 (用于 Filter 逻辑)
+    is_hidden: bool = False  # 是否为隐性效果 (默认不生效，需特定技法激活)
 
     # 核心效果 (一个 Tag 可能包含多个 payload，如既造成伤害又带毒)
     payloads: List[EffectPayload] = field(default_factory=list)
@@ -80,6 +81,7 @@ class TechModifier:
     # 简单的数值乘区
     damage_multiplier: float = 1.0
     block_multiplier: float = 1.0
+    cost_reduction: int = 0  # 能量消耗减少
 
     # 逻辑开关
     remove_negative_tags: bool = False  # 移除所有负面 Tag
@@ -96,6 +98,7 @@ class TechCard(Card):
     """
     type: CardType = CardType.TECH
     modifier: TechModifier = field(default_factory=TechModifier)
+    on_play_draw: int = 0  # 打出时立即抽牌数 (用于凉拌等过牌技法)
 
 
 @dataclass
