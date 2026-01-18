@@ -29,50 +29,73 @@ def _render_stat_box(label: str, value: str, icon: str, color: str = "#fff"):
     st.markdown(clean_html(html), unsafe_allow_html=True)
 
 
-def render_boss_hud(state: BattleState):
+def render_battle_header(state: BattleState):
     """
-    渲染 Boss 区域 HUD (顶部)
+    渲染垂直堆叠式战斗顶栏 (Fixed Header)
+    Row 1: Boss (Red Theme)
+    Row 2: Player (Blue/Green Theme)
     """
-    boss_pct = max(0.0, min(1.0, state.boss_hp / state.boss_max_hp))
     
-    # 使用 sticky header 样式 -> 现在改为 fixed header
-    # 我们把进度条也集成进去 (使用简单的 gradient 背景), 这样就不需要额外的 st.progress 占用空间
-    hp_bar_width = f"{boss_pct * 100}%"
+    # 1. 计算 HP 百分比
+    boss_pct = max(0.0, min(1.0, state.boss_hp / state.boss_max_hp)) * 100
+    player_pct = max(0.0, min(1.0, state.player_hp / state.player_max_hp)) * 100
+    
+    # 2. 构建 Gradient Sting
+    # 深红/暗黑渐变背景
+    boss_bg = f"linear-gradient(to right, rgba(217, 46, 46, 0.6) {boss_pct}%, rgba(20, 20, 20, 0.9) {boss_pct}%)"
+    
+    # 深蓝/暗绿渐变背景
+    player_bg = f"linear-gradient(to right, rgba(46, 139, 217, 0.6) {player_pct}%, rgba(20, 20, 20, 0.9) {player_pct}%)"
+
+    boss_damage_display = f"⚔️ {state.boss_next_damage}" if state.boss_next_damage > 0 else "💤"
     
     html = f"""
-    <!-- Spacer to prevent content from being hidden behind fixed header -->
     <div class="battle-header-spacer"></div>
 
     <div class="battle-header-fixed">
         <div class="battle-header-inner">
-             <div style="display: flex; align-items: center; gap: 12px; height: 100%;">
-                <!-- Boss Icon -->
-                <div style="font-size: 2.2rem; line-height: 1;">😈</div>
-                
-                <!-- Boss HP & Info -->
-                <div style="flex: 1;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-                        <span style="font-weight: bold; color: #ffcccc; font-size: 1.1rem;">BOSS</span>
-                        <span style="color: #ff6b6b; font-weight: bold; font-size: 0.9rem;">{state.boss_hp} / {state.boss_max_hp} HP</span>
-                    </div>
-                    
-                    <!-- Compact HP Bar -->
-                    <div style="width: 100%; height: 8px; background: rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1);">
-                        <div style="width: {hp_bar_width}; height: 100%; background: #d92e2e;"></div>
-                    </div>
+             
+             <!-- Row 1: Boss Area -->
+             <div class="battle-row battle-row-boss" style="background: {boss_bg};">
+                <!-- Left: Icon + Name -->
+                <div class="row-left">
+                    <span style="font-size: 1.5rem;">😈</span> 
+                    <span style="font-weight: bold; color: #ffcccc;">BOSS</span>
                 </div>
                 
-                <!-- Intent (Compact) -->
-                <div style="display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.3); padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(255,80,80,0.3);">
-                    <div style="text-align: right;">
-                        <div style="color: #ffaaaa; font-size: 0.75rem; text-transform: uppercase;">{txt.UI_BOSS_INTENT}</div>
-                        <div style="color: #fff; font-weight: bold; font-size: 1rem;">{state.boss_intent}</div>
-                    </div>
-                    <div style="font-size: 1.2rem;">
-                        {f"⚔️ {state.boss_next_damage}" if state.boss_next_damage > 0 else "💤"}
-                    </div>
+                <!-- Center: HP Ratio (Overlay) -->
+                <div class="row-center">
+                    {state.boss_hp} / {state.boss_max_hp}
                 </div>
-            </div>
+                
+                <!-- Right: Intent + Damage -->
+                <div class="row-right">
+                    <span style="font-size: 0.9rem; color: #ffaaaa;">{state.boss_intent}</span>
+                    <span style="font-size: 1.1rem; color: #fff; background: rgba(255,0,0,0.3); padding: 0 6px; border-radius: 4px;">
+                        {boss_damage_display}
+                    </span>
+                </div>
+             </div>
+
+             <!-- Row 2: Player Area -->
+             <div class="battle-row battle-row-player" style="background: {player_bg};">
+                 <!-- Left: Icon -->
+                 <div class="row-left">
+                    <span style="font-size: 1.4rem;">👤</span>
+                 </div>
+                 
+                 <!-- Center: HP Ratio -->
+                 <div class="row-center">
+                    {state.player_hp} / {state.player_max_hp}
+                 </div>
+                 
+                 <!-- Right: Block + Energy -->
+                 <div class="row-right">
+                     <span style="color: #4ade80;">🛡️ {state.player_block}</span>
+                     <span style="color: #60a5fa; margin-left: 8px;">⚡ {state.energy}/{state.max_energy}</span>
+                 </div>
+             </div>
+             
         </div>
     </div>
     """
@@ -145,8 +168,8 @@ def render(character_data=None):
         st.plotly_chart(fig, width="stretch", config={'staticPlot': True},
                         key=f"hud_chart_{character_data['stats']['物攻']}")
 
-    render_boss_hud(BattleState())
-    render_player_hud(BattleState())
+    render_battle_header(BattleState())
+    # render_player_hud(BattleState()) # Deprecated in favor of header
 
 
 def create_character_hud_fig(character_data):

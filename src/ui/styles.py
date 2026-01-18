@@ -352,32 +352,69 @@ def load_global_styles(bg_key: str = None):
            改为 Fixed 布局以保证始终吸顶。 */
         .battle-header-fixed {
             position: fixed;
-            top: 3.0rem; /* 大致位于 Streamlit Toolbar 下方 */
+            top: 3.5rem; /* 大致位于 Streamlit Toolbar 下方 */
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(20, 20, 20, 0.95);
+            background: rgba(10, 10, 12, 0.95);
             backdrop-filter: blur(4px); /* 磨砂玻璃效果 */
-            border-bottom: 2px solid #8b0000;
             box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            border-bottom: 1px solid #333;
             
             /* 内部布局 */
             display: flex;
             justify-content: center;
-            padding: 8px 0;
+            padding: 0; /* Remove padding to fit rows perfectly */
         }
         
         .battle-header-inner {
-             /* 限制内容最大宽度，使其在大屏上不至于太散，同时在小屏上保持边距 */
              width: 100%;
-             max-width: 1200px; /* 或根据需要调整 */
-             padding: 0 16px;
-             box-sizing: border-box;
+             max-width: 1200px;
+             /* flex column allows stacking rows */
+             display: flex;
+             flex-direction: column;
+             margin: 0 auto;
         }
 
-        /* 占位符，用于将正文内容向下推，避免被 Fixed Header 遮挡 */
+        .battle-row {
+            height: 40px; /* Rigid constraint: 36-42px */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000;
+            position: relative;
+            overflow: hidden; /* Ensure background bar doesn't overflow */
+        }
+
+        .battle-row-boss {
+            border-bottom: 1px solid rgba(0,0,0,0.3);
+        }
+        
+        .row-left, .row-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 2; /* Above background */
+        }
+        
+        .row-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            z-index: 2;
+            font-size: 0.9rem;
+            font-weight: bold;
+            opacity: 0.9;
+            text-shadow: 0 0 4px #000;
+        }
+
+        /* 占位符: 2 rows * 40px = 80px + margin? */
         .battle-header-spacer {
-            height: 90px; /* 根据 Header 实际高度调整，确保足够空间 */
+            height: 100px; /* Leave some breathing room */
             width: 100%;
             pointer-events: none;
         }

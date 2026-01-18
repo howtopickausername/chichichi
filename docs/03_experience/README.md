@@ -22,6 +22,11 @@
     *   **适用场景**: 开发需要吸顶/常驻顶部的 UI 组件 (如 Boss 状态栏、导航栏)。
     *   **关键词**: `Streamlit`, `CSS`, `Layout`, `Fixed Header`, `Sticky`
 
+*   **[2024 Streamlit Compact Mobile UI Guide](./2024_Streamlit_Compact_Mobile_UI_Guide.md)** 🆕
+    *   **核心内容**: 紧凑型双行 Fixed Header 实现经验、"背景即进度条"的 CSS 技巧、移动端高度控制与避坑。
+    *   **适用场景**: 开发移动端优先布局、高密度信息展示、多实体战斗 UI。
+    *   **关键词**: `Mobile UI`, `Compact Design`, `CSS Gradient`, `Fixed Header`
+
 *   **[2023 Streamlit HTML Rendering Guide](./2023_Streamlit_HTML_Rendering_Guide.md)**
     *   **核心内容**: Streamlit Markdown 缩进陷阱、HTML 清理工具函数 (`clean_html`)、CSS 作用域管理。
     *   **适用场景**: 解决 UI 渲染异常、编写复杂的 HTML/CSS。

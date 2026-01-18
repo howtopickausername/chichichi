@@ -6,7 +6,7 @@ from core.flow import GameFlow
 from core.mechanics import BattleState
 from ui.components.card_ui import render_card
 from ui.components.common import ui_system_msg, clean_html
-from ui.components.hud import render_boss_hud, render_player_hud
+from ui.components.hud import render_battle_header, render_player_hud
 
 
 def render_battle():
@@ -33,8 +33,8 @@ def render_battle():
 
     # 3. 布局：分为 Top(Boss), Middle(Pot), Bottom(Player)
 
-    # --- TOP: BOSS AREA ---
-    render_boss_hud(state)
+    # --- TOP: HEADER (BOSS + PLAYER) ---
+    render_battle_header(state)
 
     st.divider()
 
@@ -62,7 +62,7 @@ def render_battle():
     st.divider()
 
     # --- BOTTOM: PLAYER AREA ---
-    render_player_hud(state)
+    # render_player_hud(state)  # Moved to Header
 
     with st.container():
         st.markdown("#### 🃏 Hand")
