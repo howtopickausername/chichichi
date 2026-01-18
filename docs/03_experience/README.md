@@ -7,6 +7,11 @@
 为了方便 AI 检索和人类阅读，我们将经验按**领域**进行了严格分类：
 
 ### 1. 架构与规范 (Architecture & Code Standards)
+*   **[2024 Architecture Review Guide](./2024_Architecture_Review_Guide.md)** 🆕
+    *   **核心内容**: 架构审查方法论、"设计-实现"差距识别、空函数/未使用字段检测、问题分类与输出规范。
+    *   **适用场景**: 进行代码审查、发现隐藏的技术债、验证设计文档落地情况。
+    *   **关键词**: `Architecture`, `Code Review`, `审查`, `设计文档`, `Dead Code`
+
 *   **[2023 UI Refactoring Guide](./2023_UI_Refactoring_Guide.md)**
     *   **核心内容**: `View Model` 模式、视图与交互分离、代码重构原则 (DRY, Broken Window)、组件命名规范。
     *   **适用场景**: 编写新的 UI 组件、重构旧代码、设计代码结构。
@@ -17,11 +22,16 @@
     *   **适用场景**: 解决 UI 渲染异常、编写复杂的 HTML/CSS。
 
 ### 3. 设计与流程 (Design & Workflow)
+*   **[2024 Requirements Writing Guide](./2024_Requirements_Writing_Guide.md)** 🆕
+    *   **核心内容**: 需求文档职责边界 (Why vs How)、文档拆分原则、标准化结构模板、检查清单。
+    *   **适用场景**: 编写需求文档、进行产品规划、避免需求与实现混淆。
+    *   **关键词**: `Requirements`, `Documentation`, `Why`, `How`, `需求文档`, `产品经理`
+
 *   **[2023 UI Redesign Workflow](./2023_UI_Redesign_Workflow.md)**
     *   **核心内容**: 设计思维 (Critical Thinking)、认知负荷控制、需求文档规范、沟通精确性。
     *   **适用场景**: 启动新功能开发、进行 UI/UX 设计讨论。
 
 ## Technical Architecture (Links)
-*   **[Core Logic](./02_technology/core/README.md)**
-*   **[User Interface](./02_technology/ui/README.md)**
-*   **[Content Scripting](./02_technology/content/README.md)**
+*   **[Core Logic](../02_technology/core/README.md)**
+*   **[User Interface](../02_technology/ui/README.md)**
+*   **[Content Scripting](../02_technology/content/README.md)**
