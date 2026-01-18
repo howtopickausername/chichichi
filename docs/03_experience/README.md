@@ -1,6 +1,6 @@
 # Developer Experience & Guidelines
 
-这里沉淀了我们在开发《锅不能停》过程中积累的宝贵经验、踩过的坑以及技术决策的最佳实践。
+这里沉淀了我们在开发《锅不能停》过程 WN积积累的宝贵经验、踩过的坑以及技术决策的最佳实践。
 
 ## 目录索引 (Index)
 
@@ -17,6 +17,11 @@
     *   **适用场景**: 编写新的 UI 组件、重构旧代码、设计代码结构。
 
 ### 2. 渲染技术 (Rendering Implementation)
+*   **[2024 Streamlit Fixed Header Guide](./2024_Streamlit_Fixed_Header_Guide.md)** 🆕
+    *   **核心内容**: Streamlit 中 sticky 不生效的原因、使用 Fixed + Spacer 的替代方案、CSS 样板代码、Z-index 管理。
+    *   **适用场景**: 开发需要吸顶/常驻顶部的 UI 组件 (如 Boss 状态栏、导航栏)。
+    *   **关键词**: `Streamlit`, `CSS`, `Layout`, `Fixed Header`, `Sticky`
+
 *   **[2023 Streamlit HTML Rendering Guide](./2023_Streamlit_HTML_Rendering_Guide.md)**
     *   **核心内容**: Streamlit Markdown 缩进陷阱、HTML 清理工具函数 (`clean_html`)、CSS 作用域管理。
     *   **适用场景**: 解决 UI 渲染异常、编写复杂的 HTML/CSS。
