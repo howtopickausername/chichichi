@@ -17,10 +17,22 @@ class EffectShape(Enum):
     DECAY = "DECAY"  # 衰减 (随回合递减)
 
 
+class EffectType(Enum):
+    """效果类型枚举 - 决定 Buff 结算时的行为"""
+    DAMAGE = auto()      # 直接伤害（一次性）
+    POISON = auto()      # 中毒 DoT（持续掉血）
+    BURN = auto()        # 灼烧 DoT（持续掉血）
+    HEAL = auto()        # 直接治疗（一次性）
+    REGEN = auto()       # 持续回血 HoT
+    BLOCK = auto()       # 获得护盾/格挡
+    # 可扩展：STUN, WEAKEN, STRENGTHEN 等
+
+
 @dataclass
 class EffectPayload:
     """描述一个数值效果的形态 (Tag, Buff, or Modifier)"""
-    value: float  # 基础数值 (正数为伤害/攻击，负数为回复/防御，视上下文而定)
+    effect_type: EffectType  # 效果类型（必填）- 决定结算行为
+    value: float  # 基础数值（正数，具体含义由 effect_type 决定）
     shape: EffectShape = EffectShape.RECT
 
     # 时序参数 (基于 Turn)
@@ -28,8 +40,8 @@ class EffectPayload:
     delay: int = 0  # 延迟生效回合数
     decay_rate: float = 1.0  # 衰减率 (For DECAY)
 
-    # 标识
-    tag_name: str = ""  # 关联的Tag名称 (如 "Poison")
+    # 标识（用于日志显示，不再用于逻辑判断）
+    tag_name: str = ""  # 关联的Tag名称 (如 "中毒")
 
 
 @dataclass

@@ -2,7 +2,7 @@ from typing import List
 
 from core.cards import (
     Card, IngredientCard, TechCard, ActionCard,
-    Tag, EffectPayload, EffectShape, TechModifier
+    Tag, EffectPayload, EffectShape, EffectType, TechModifier
 )
 
 # --- 1. Tag 定义 ---
@@ -12,7 +12,14 @@ TAG_POISON = Tag(
     icon="☠️",
     description="每回合受到伤害。",
     is_negative=True,
-    payloads=[EffectPayload(value=5, shape=EffectShape.DECAY, duration=3, decay_rate=0.8, tag_name="Poison")]
+    payloads=[EffectPayload(
+        effect_type=EffectType.POISON,
+        value=5,
+        shape=EffectShape.DECAY,
+        duration=3,
+        decay_rate=0.8,
+        tag_name="中毒"
+    )]
 )
 
 TAG_PETRIFY = Tag(
@@ -20,7 +27,13 @@ TAG_PETRIFY = Tag(
     icon="🗿",
     description="无法行动但防御极高。",
     is_negative=True,  # 这里的极性视情况而定，暂定负面
-    payloads=[EffectPayload(value=99, shape=EffectShape.RECT, duration=2, tag_name="Block")]
+    payloads=[EffectPayload(
+        effect_type=EffectType.BLOCK,
+        value=99,
+        shape=EffectShape.RECT,
+        duration=2,
+        tag_name="石化"
+    )]
 )
 
 TAG_REGEN = Tag(
@@ -28,7 +41,13 @@ TAG_REGEN = Tag(
     icon="❤️",
     description="持续恢复生命值。",
     is_negative=False,
-    payloads=[EffectPayload(value=2, shape=EffectShape.RECT, duration=5, tag_name="Regen")]
+    payloads=[EffectPayload(
+        effect_type=EffectType.REGEN,
+        value=2,
+        shape=EffectShape.RECT,
+        duration=5,
+        tag_name="回血"
+    )]
 )
 
 TAG_PETRIFY_HIDDEN = Tag(
@@ -37,7 +56,13 @@ TAG_PETRIFY_HIDDEN = Tag(
     description="无法行动但防御极高。",
     is_negative=True,
     is_hidden=True,
-    payloads=[EffectPayload(value=99, shape=EffectShape.RECT, duration=2, tag_name="Block")]
+    payloads=[EffectPayload(
+        effect_type=EffectType.BLOCK,
+        value=99,
+        shape=EffectShape.RECT,
+        duration=2,
+        tag_name="石化"
+    )]
 )
 
 # --- 2. 卡牌定义工厂 ---

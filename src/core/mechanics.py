@@ -3,7 +3,7 @@ import random
 from dataclasses import dataclass, field
 from typing import List
 
-from core.cards import Card, IngredientCard, TechCard, ActionCard, CardType, EffectPayload, EffectShape, TechModifier, Tag
+from core.cards import Card, IngredientCard, TechCard, ActionCard, CardType, EffectPayload, EffectShape, EffectType, TechModifier, Tag
 from core.signals import Signal
 
 
@@ -387,5 +387,71 @@ def resolve_boss_action(state: BattleState):
 
 
 def resolve_dot(state: BattleState):
-    # MVP 暂保留空实现
-    pass
+    """
+    结算持续性效果 (DoT/HoT)
+    在每回合开始时调用，处理所有 active_buffs 的效果
+    """
+    if not state.active_buffs:
+        return
+
+    buffs_to_remove = []
+
+    for buff in state.active_buffs:
+        # 1. 检查是否已过期
+        if state.turn >= buff.end_turn:
+            buffs_to_remove.append(buff)
+            state.log(f"⏰ 状态 [{buff.name}] 已结束")
+            continue
+
+        # 2. 检查是否已开始生效 (考虑 delay)
+        effective_start = buff.start_turn + buff.payload.delay
+        if state.turn < effective_start:
+            continue
+
+        # 3. 获取当前回合的信号值
+        signal = buff.get_signal(state.turn)
+        value = signal.at(state.turn)
+
+        # 4. 跳过值为 0 的效果
+        if abs(value) < 0.01:
+            continue
+
+        # 5. 根据 effect_type 枚举结算效果
+        effect_type = buff.payload.effect_type
+        int_value = int(value)
+
+        if effect_type == EffectType.POISON:
+            # 中毒：扣血
+            state.mod_hp(-int_value, f"中毒({buff.name})")
+            state.log(f"🤢 [{buff.name}] 造成 {int_value} 点毒伤")
+
+        elif effect_type == EffectType.BURN:
+            # 灼烧：扣血
+            state.mod_hp(-int_value, f"灼烧({buff.name})")
+            state.log(f"� [{buff.name}] 造成 {int_value} 点灼烧伤害")
+
+        elif effect_type == EffectType.DAMAGE:
+            # 直接伤害
+            state.mod_hp(-int_value, f"伤害({buff.name})")
+            state.log(f"� [{buff.name}] 造成 {int_value} 点伤害")
+
+        elif effect_type == EffectType.REGEN:
+            # 持续回血
+            state.mod_hp(int_value, f"回血({buff.name})")
+            state.log(f"💚 [{buff.name}] 恢复 {int_value} 点生命")
+
+        elif effect_type == EffectType.HEAL:
+            # 直接治疗
+            state.mod_hp(int_value, f"治疗({buff.name})")
+            state.log(f"� [{buff.name}] 恢复 {int_value} 点生命")
+
+        elif effect_type == EffectType.BLOCK:
+            # 获得护盾
+            state.player_block += int_value
+            state.log(f"�️ [{buff.name}] 获得 {int_value} 点护甲")
+
+        # 未识别的 effect_type 不做处理，保持可扩展性
+
+    # 6. 移除过期 Buff
+    for buff in buffs_to_remove:
+        state.active_buffs.remove(buff)
