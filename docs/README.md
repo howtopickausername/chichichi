@@ -32,8 +32,8 @@ The battle system relies on a **Signal Processing** architecture (`src/core/sign
 
 ## Directory Structure & Documentation Navigation
 
-*   **[Game Design (01_gamedesign)](./01_gamedesign/README.md)**: Gameplay mechanics, world setting, and narrative design.
-*   **[Developer Experience & Guidelines (03_experience)](./03_experience/README.md)**: $\leftarrow$ **START HERE for Technical Architecture**
+*   **[Game Design (gamedesign)](./gamedesign/README.md)**: Gameplay mechanics, world setting, and narrative design.
+*   **[Developer Experience & Guidelines (experience)](./experience/README.md)**: $\leftarrow$ **START HERE for Technical Architecture**
     *   Architecture principles, code standards, and best practices.
     *   Moved from `02_technology` to emphasize "Experience-Driven Development".
 
