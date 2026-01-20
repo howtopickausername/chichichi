@@ -1,7 +1,7 @@
 // ... existing code ...
 # SEQ-01: Rule Engine Foundation (极简规则引擎)
 
-- **Status**: 🟡 In Progress
+- **Status**: � Completed
 - **Priority**: P0 (High)
 - **Dependencies**: None
 - **Replaces**: `REQ-20260120-1`, `REQ-005.5`, `REQ-005.6`
@@ -31,21 +31,21 @@ We will implement a lightweight, embedded Rule Engine within `src/core/rules/`. 
 ## 3. Acceptance Criteria
 
 ### 3.1 Components
-- [ ] **Context (`src/core/rules/context.py`)**:
+- [x] **Context (`src/core/rules/context.py`)**:
     - Must support `tags` (Set[str]), `stats` (Dict), and `payloads` (List[Effect]).
     - Must provide fluent helper methods (e.g., `ctx.has("TAG")`).
-- [ ] **Engine (`src/core/rules/engine.py`)**:
+- [x] **Engine (`src/core/rules/engine.py`)**:
     - Can register rules dynamically.
     - Can execute rules based on Priority.
-- [ ] **The Library (`src/core/rules/library.py`)**:
+- [x] **The Library (`src/core/rules/library.py`)**:
     - Implement the `BaseDamageRule`: "If it has damage value, deal damage."
     - Implement a `TagReactionRule`: Demonstrate one tag interacting with another.
 
 ### 3.2 Advanced Features (Merged from REQ-005.x)
-- [ ] **Payload Support (REQ-005.5)**:
+- [x] **Payload Support (REQ-005.5)**:
     - Tech cards can add a `Payload` to the Context.
     - Ingredients consume these Payloads when processed.
-- [ ] **Composable Effects (REQ-005.6)**:
+- [x] **Composable Effects (REQ-005.6)**:
     - Actions must be composable (e.g., `Sequence([Draw(1), Discard(1)])`).
 
 ## 4. Technical Guide (Architecture)
